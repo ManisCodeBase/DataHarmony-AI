@@ -33,7 +33,7 @@ const AccountRow: React.FC<AccountRowProps> = ({ account, onSelect }) => {
 Connect to `POST /api/chat` using `EventSource`-style streaming:
 
 ```typescript
-const response = await fetch('http://localhost:8005/api/chat', {
+const response = await fetch('http://localhost:5000/api/chat', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ message }),
@@ -85,7 +85,7 @@ useEffect(() => {
 
 ```typescript
 // Use environment variables, not hardcoded ports
-const HUB_API = import.meta.env.VITE_HUB_API_URL ?? 'http://localhost:8005';
+const HUB_API = import.meta.env.VITE_HUB_API_URL ?? 'http://localhost:5000';
 const SF_API  = import.meta.env.VITE_SF_API_URL  ?? 'http://localhost:8001';
 ```
 

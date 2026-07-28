@@ -9,14 +9,14 @@ npm install
 npm run dev
 ```
 
-Opens at http://localhost:5173
+Opens at http://localhost:3000
 
 ## Environment Variables
 
 Create a `.env.local` file:
 
 ```
-VITE_API_URL=http://localhost:8005
+VITE_API_URL=http://localhost:5000
 ```
 
 ## Features

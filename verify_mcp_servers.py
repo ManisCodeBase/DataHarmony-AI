@@ -163,7 +163,7 @@ async def main(args: argparse.Namespace) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Verify MCP servers")
     parser.add_argument("--server", choices=list(SERVERS.keys()), help="Server to test")
-    parser.add_argument("--url", help="URL of running server (e.g. http://localhost:8011/mcp)")
+    parser.add_argument("--url", help="URL of running server (e.g. http://localhost:4001/mcp)")
     parser.add_argument("--all", action="store_true", help="Test all servers in-process")
     args = parser.parse_args()
     asyncio.run(main(args))

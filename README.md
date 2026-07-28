@@ -300,71 +300,88 @@ When the AI writes to a system, the data changes appear in real time:
 
 ---
 
-### Scenario 2: Multi-System Data Query (v6_planexec+ recommended)
+### Scenario 2: Multi-System Data Query (v6_planexec+ for Timeline; all modes supported)
 
 **Prompt:**
-> `List all Workday employees and show me SAP materials with low stock`
+> `List all Workday employees by department with their job titles. Also list all SAP materials with their categories and standard prices. Provide both in a single report.`
 
-**Watch:** PlanTimeline renders two steps — Step 0 (workday__list_employees) then Step 1 (sap__list_materials). Each pill: pending → running → done with duration.
+**Watch (v6_planexec+):** PlanTimeline renders two steps — Step 0 (`workday__list_employees`) then Step 1 (`sap__list_materials`). Each pill transitions pending → running → done with elapsed duration.
 
-**Verify:** PDF contains both a Workday employees table and a SAP materials table.
+**Watch (v6_hitl/legacy):** Events tab shows two `tool_result` events — one for `workday` and one for `sap` — before `report_ready`.
+
+**Verify:** PDF contains a Workday employees table (with department and job title) and an SAP materials table (with category and price). File size should be 12–15 KB.
 
 ---
 
 ### Scenario 3: Human-in-the-Loop Write Approval (v6_hitl)
 
 **Prompt:**
-> `Create a new Salesforce account for Acme Corp with annual revenue of $2,500,000`
+> `Create a new Salesforce account for Innovate Labs with annual revenue of $3,500,000`
+
+> ⚠️ `HUB_MODE=v6_hitl` uses the **legacy data_gathering graph** — there is no PlanTimeline for write requests. The ApprovalCard appears directly in the ChatPanel after the LLM calls the write tool.
 
 **Watch:**
-1. PlanTimeline shows Step 0: `salesforce__create_account`
-2. **ApprovalCard appears** — human summary + "New record" diff preview + 15-min countdown
-3. Click **Approve** → graph resumes → account created → PDF generated
+1. After sending the prompt, the hub classifies intent as `write_update`
+2. The LLM calls `salesforce__create_account` — the HITL gate intercepts it
+3. **ApprovalCard appears in ChatPanel** — human summary + diff preview + 15-min countdown
+4. Click **Approve** → `POST /api/chat/{thread_id}/resume` → graph resumes → account created
 
 **Also try:**
-- **Modify**: Click Modify → Monaco JSON editor opens → change `annual_revenue` → Submit
-- **Reject**: Click Reject → graph logs rejection → final message notes the write was skipped
+- **Modify**: Click Modify → Monaco JSON editor opens → change `annual_revenue` to `5000000` → Submit → new ApprovalCard shows updated value → Approve
+- **Reject**: Click Reject → graph skips the tool call → response confirms the write was not executed
 
-**Verify in enterprise UI:** Open http://localhost:5174 → Accounts tab → new account appears instantly (live polling)
+**Verify in enterprise UI:** Open http://localhost:3001 → Accounts tab → `Innovate Labs` appears within 3 seconds (live polling at 3s interval)
 
 ---
 
-### Scenario 4: Multi-Turn Conversation Memory (v6_memory)
+### Scenario 4: Multi-Turn Conversation Memory (v6_memory+)
 
 **Turn 1:**
-> `Show me all SAP materials`
+> `List all Jira issues that are currently in todo or in_progress status. Show each issue's title, priority, and assignee.`
 
 **Turn 2 (same thread — do NOT press New Conversation):**
-> `Now filter that to only items with quantity less than 100`
+> `From those issues you just retrieved, which assignees have the most open items? Group them by assignee and show a count for each.`
 
-**Watch:** ConversationList shows turn count incrementing. Turn 2 agent knows "that" refers to the SAP materials.
+**Why this proves context is working:** Turn 2 asks to *aggregate the Turn 1 results*. The agent cannot answer correctly without the prior issue list — it must count and group from the already-retrieved data rather than issuing a new query.
 
-**Verify persistence:** Reload the browser page. ConversationList still shows the thread. Click it to restore the full history.
+**Watch:** ConversationList (left sidebar) shows turn count incrementing to 2. Turn 2 response shows a ranked list of assignees with issue counts, derived from Turn 1 data.
+
+**Verify persistence:** Reload the browser (Ctrl+R). ConversationList still shows the thread with its title. Click it — both turns restore with original responses intact.
 
 ---
 
-### Scenario 5: Cross-System Intelligence (v6_synthesis)
+### Scenario 5: Cross-System Synthesis — Project Delivery Risk (v6_synthesis)
+
+**Why this prompt works:** Employee **James Anderson** (EMP-001) appears in both Jira (assigned to open issues PLAT-010, FEAT-009) and Workday (approved leave request LR-001). This is a real cross-system correlation present in the simulated data.
 
 **Prompt:**
-> `For each Salesforce opportunity over $500,000 in Q3, check if the assigned rep has an active Workday leave request and flag at-risk deals`
+> `I need a project delivery risk analysis. Step 1: get all open Jira issues in todo or in_progress status — include the title, priority, and assignee name for each. Step 2: get all Workday employees who have an approved leave request — include the employee's full name and their leave dates. Step 3: cross-reference the two results and identify any Jira issue assignees who are currently on approved Workday leave. Flag these as delivery risks since the developer is assigned to open work but is absent.`
 
-**Watch:** PlanTimeline shows 3+ steps where Step 2 args contain `{{$step0.result.items[0].owner_id}}` resolved from Step 0 output.
+**Watch:** PlanTimeline shows at least 2 steps — Step 0 (`jira__list_issues`) and Step 1 (`workday__list_employees`). Synthesis fires after both complete.
 
 **Verify:** PDF "Cross-System Insights" section includes:
-- **Correlations:** Salesforce opportunities linked to Workday employees by owner_id
-- **Risk Flags:** N opportunities assigned to reps currently on leave  
-- **Recommendations:** Reassign at-risk opportunities before quarter close
+- **Correlation:** James Anderson is assigned to open Jira issue(s) AND has an approved Workday leave request
+- **Risk Flag:** Delivery risk — developer unavailable while carrying open work
+- **Recommendation:** Reassign PLAT-010 or FEAT-009 before leave period
 
 ---
 
 ### Scenario 6: Full Supervisor + Worker Dispatch (v6)
 
 **Prompt:**
-> `Give me a full enterprise health check: Salesforce pipeline status, SAP inventory alerts, Workday headcount, and open critical Jira bugs`
+> `Give me a complete enterprise health check across all four systems: (1) Salesforce — list all open opportunities with their stage and amount, (2) SAP — list all materials with their inventory quantity ordered by stock level, (3) Workday — show employee headcount per department with average salary, (4) Jira — show all open issues in todo or in_progress status grouped by priority. Compile everything into one executive report.`
 
-**Watch:** NodeTracker shows the supervisor→worker handoff tree — 4 workers dispatched sequentially: `salesforce_agent → sap_agent → workday_agent → jira_agent`, each showing Running → Done.
+**Watch:** NodeTracker (right panel → Activity tab) shows the supervisor→worker handoff tree:
+```
+Supervisor
+├── salesforce_agent → Running → Done
+├── sap_agent        → Running → Done
+├── workday_agent    → Running → Done
+└── jira_agent       → Running → Done
+```
+Handoff count increments from 0 → 4 as each worker is dispatched.
 
-**Verify:** PDF contains all 4 system sections + "Cross-System Insights".
+**Verify:** PDF contains all 4 system sections and a "Cross-System Insights" synthesis banner. SynthesisBanner (purple, top of Activity tab) shows correlation and risk flag counts.
 
 ---
 
@@ -373,25 +390,26 @@ When the AI writes to a system, the data changes appear in real time:
 For a faster demo, temporarily set `APPROVAL_TIMEOUT_MIN=1` in `.env` and restart hub.
 
 **Prompt:**
-> `Update Workday employee E001 department to Engineering`
+> `Update the department for Workday employee EMP-001 (James Anderson) to Product Engineering`
 
 **Watch:**
-1. ApprovalCard appears with 1-min countdown
-2. Do NOT click anything — timer turns orange at <2 min remaining
-3. After expiry: "Expired — waiting for auto-reject"
-4. Background sweeper fires (within 60s) — graph auto-rejects
-5. Final message: "Approval timed out and was automatically rejected"
+1. ApprovalCard appears with 1-min countdown showing `update_employee` operation
+2. Diff preview shows: `department_id: DEPT-001 → Product Engineering`
+3. Do NOT click anything — timer turns orange at <2 min remaining
+4. At expiry: label changes to "Expired — waiting for auto-reject"
+5. Background sweeper fires (within 60s) — graph auto-rejects the write
+6. Final message confirms: "Approval timed out and was automatically rejected"
 
 ---
 
 ### Scenario 8: Concurrent Tab Race Condition (v6_hitl)
 
-1. Open http://localhost:5173 in **two browser tabs** simultaneously
-2. Prompt: `Create a Jira issue titled Test-001 in project DEMO`
-3. ApprovalCard appears in both tabs
-4. Click **Approve** in Tab 1 → success
+1. Open http://localhost:3000 in **two browser tabs** simultaneously
+2. In **both tabs**, send: `Create a high-priority Jira bug titled 'Authentication token expiry not handled', issue type bug, project FEAT`
+3. Wait for ApprovalCard to appear in both tabs (same write, same checkpoint)
+4. Click **Approve** in Tab 1 → success; account created; response appears
 5. Click **Approve** in Tab 2 → **409 red banner:** "This approval was already decided in another tab."
-6. Banner auto-dismisses in 5 seconds
+6. Banner auto-dismisses in 5 seconds; Tab 2 shows the completed result from Tab 1
 
 ---
 
@@ -434,10 +452,10 @@ pytest tests/contract/ tests/e2e/ -v                 # Wave 6: backward compat (
 | System | Port | Read (17) | Write (10) | Ping (5) |
 |---|---|---|---|---|
 | **Local** | stdio | `get_employee` `get_cost_center` `get_org_chart` `list_internal_projects` | — | `ping` |
-| **Salesforce** | 8010 | `list_accounts` `get_account` `list_opportunities` | `create_account` `update_opportunity` `log_activity` | `ping` |
-| **SAP** | 8011 | `get_inventory` `list_materials` `list_vendors` `get_cost_center_spend` | `create_purchase_order` `update_inventory` | `ping` |
-| **Workday** | 8012 | `get_employee` `list_employees` `get_payroll_summary` | `create_leave_request` `update_employee` | `ping` |
-| **Jira** | 8013 | `list_issues` `get_issue` `list_sprints` | `create_issue` `update_issue_status` `add_comment` | `ping` |
+| **Salesforce** | 4000 | `list_accounts` `get_account` `list_opportunities` | `create_account` `update_opportunity` `log_activity` | `ping` |
+| **SAP** | 4001 | `get_inventory` `list_materials` `list_vendors` `get_cost_center_spend` | `create_purchase_order` `update_inventory` | `ping` |
+| **Workday** | 4002 | `get_employee` `list_employees` `get_payroll_summary` | `create_leave_request` `update_employee` | `ping` |
+| **Jira** | 4003 | `list_issues` `get_issue` `list_sprints` | `create_issue` `update_issue_status` `add_comment` | `ping` |
 
 > **All 10 write tools require human approval** when `HUB_MODE=v6_hitl`+.  
 > `graph/tool_registry.py` classifies all 32 tools — LLM misclassification cannot bypass the gate.
@@ -451,10 +469,10 @@ npx @modelcontextprotocol/inspector
 ```
 
 Connect to any MCP server to browse tools, call them manually, and inspect payloads:
-- Salesforce: `http://localhost:8010/mcp`
-- SAP: `http://localhost:8011/mcp`
-- Workday: `http://localhost:8012/mcp`
-- Jira: `http://localhost:8013/mcp`
+- Salesforce: `http://localhost:4000/mcp`
+- SAP: `http://localhost:4001/mcp`
+- Workday: `http://localhost:4002/mcp`
+- Jira: `http://localhost:4003/mcp`
 
 ---
 
@@ -482,7 +500,7 @@ Connect to any MCP server to browse tools, call them manually, and inspect paylo
 | `GET` | `/api/conversations/{thread_id}` | `v6_memory` | Turn history |
 | `DELETE` | `/api/conversations/{thread_id}` | `v6_memory` | Purge thread + checkpoints |
 
-Full interactive docs: **http://localhost:8005/docs**
+Full interactive docs: **http://localhost:5000/docs**
 
 ---
 
@@ -495,7 +513,7 @@ Full interactive docs: **http://localhost:8005/docs**
 | PDF not generated | xhtml2pdf error | Check hub-backend logs |
 | `401 Unauthorized` | Invalid OpenAI key | Update `OPENAI_API_KEY` in `.env`; restart hub |
 | DB connection refused | PostgreSQL not on port 5433 | Check pg config — this project uses 5433 |
-| Frontend blank screen | Hub backend not running | Start hub-backend on :8005 first |
+| Frontend blank screen | Hub backend not running | Start hub-backend on :5000 first |
 | `checkpointer: false` | Wrong checkpoint URL | Check `LANGGRAPH_CHECKPOINT_URL` in `.env` |
 | ApprovalCard missing | Wrong `HUB_MODE` | Set `HUB_MODE=v6_hitl` or higher |
 | PlanTimeline missing | Wrong `HUB_MODE` | Set `HUB_MODE=v6_planexec` or higher |

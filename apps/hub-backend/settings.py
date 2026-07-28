@@ -75,7 +75,7 @@ class Settings(BaseSettings):
 
     # CORS
     allowed_origins: str = Field(
-        default="http://localhost:5173,http://localhost:3000", alias="ALLOWED_ORIGINS"
+        default="http://localhost:3000", alias="ALLOWED_ORIGINS"
     )
 
     model_config = {"env_file": ".env", "populate_by_name": True}

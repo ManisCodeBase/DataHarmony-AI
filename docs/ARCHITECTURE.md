@@ -13,7 +13,7 @@
 ║                                                                              ║
 ║   ┌──────────────────────────────────────────────────────────────────────┐   ║
 ║   │              Hub Frontend  (React 18 + TypeScript + Vite)            │   ║
-║   │                     http://localhost:5173                            │   ║
+║   │                     http://localhost:3000                            │   ║
 ║   │                                                                      │   ║
 ║   │  ┌─────────────┐  ┌─────────────┐  ┌──────────────┐  ┌───────────┐  │   ║
 ║   │  │  ChatPanel  │  │ NodeTracker │  │  Obs. Feed   │  │  Report   │  │   ║
@@ -27,7 +27,7 @@
 ║             ▼               ▼                ▼                 ▼           ║
 ║   ┌──────────────────────────────────────────────────────────────────────┐  ║
 ║   │                 Hub Backend  (FastAPI + LangGraph)                   │  ║
-║   │                     http://localhost:8005                            │  ║
+║   │                     http://localhost:5000                            │  ║
 ║   │                                                                      │  ║
 ║   │  REST:  POST /api/chat          GET /api/health                      │  ║
 ║   │         POST /api/health/refresh GET /api/reports                    │  ║
@@ -85,7 +85,7 @@
        ▼                ▼               ▼
 ╔═══════════╗  ╔════════════════╗  ╔══════════════╗  ╔═════════════╗
 ║  LOCAL    ║  ║ SALESFORCE MCP ║  ║   SAP MCP    ║  ║ WORKDAY MCP ║
-║ MCP SVR   ║  ║  SSE :8010/mcp ║  ║ SSE :8011/mcp║  ║SSE :8012/mcp║
+║ MCP SVR   ║  ║  SSE :4000/mcp ║  ║ SSE :4001/mcp║  ║SSE :4002/mcp║
 ║ (Stdio)   ║  ║  7 tools       ║  ║  7 tools     ║  ║  6 tools    ║
 ║ 5 tools   ║  ╚═══════╤════════╝  ╚═══════╤══════╝  ╚══════╤══════╝
 ╚═════╤═════╝          │                   │                │
@@ -93,18 +93,18 @@
       │         ╔════════════╗    ╔══════════════╗  ╔═══════════════╗
       │         ║ salesforce ║    ║     sap      ║  ║    workday    ║
       │         ║  -backend  ║    ║   -backend   ║  ║   -backend    ║
-      │         ║   :8001    ║    ║    :8002     ║  ║    :8003      ║
+      │         ║   :5001    ║    ║    :5002     ║  ║    :5003      ║
       │         ╚════════════╝    ╚══════════════╝  ╚═══════════════╝
       │
       ▼                              ╔════════════╗
  ╔═══════════╗                       ║  JIRA MCP  ║
- ║ company   ║                       ║SSE :8013   ║
- ║ -backend  ║                       ║  7 tools   ║
- ║   :8000   ║                       ╚═════╤══════╝
+ ║  (Stdio)  ║                       ║SSE :4003   ║
+ ║ subprocess║                       ║  7 tools   ║
+ ║ (no port) ║                       ╚═════╤══════╝
  ╚═══════════╝                             │
                                     ╔══════╧══════╗
                                     ║ jira-backend║
-                                    ║    :8004    ║
+                                    ║    :5004    ║
                                     ╚═════════════╝
 
               ╔══════════════════════════════════════╗
@@ -134,17 +134,17 @@
 |---------|------|----------|-------------|
 | PostgreSQL | **5433** | TCP | Non-default port — all backends connect here |
 | company-backend | **8000** | HTTP | Internal company data (employees, org chart, projects) |
-| salesforce-backend | **8001** | HTTP | Salesforce CRM simulation |
-| sap-backend | **8002** | HTTP | SAP ERP simulation |
+| salesforce-backend | **5001** | HTTP | Salesforce CRM simulation |
+| sap-backend | **5002** | HTTP | SAP ERP simulation |
 | workday-backend | **8003** | HTTP | Workday HRM simulation |
 | jira-backend | **8004** | HTTP | Jira PM simulation |
-| hub-backend | **8005** | HTTP + SSE | Agentic hub (LangGraph + FastAPI) |
-| salesforce-mcp | **8010** | SSE/HTTP | FastMCP 3.4.2 server for Salesforce |
-| sap-mcp | **8011** | SSE/HTTP | FastMCP 3.4.2 server for SAP |
-| workday-mcp | **8012** | SSE/HTTP | FastMCP 3.4.2 server for Workday |
-| jira-mcp | **8013** | SSE/HTTP | FastMCP 3.4.2 server for Jira |
+| hub-backend | **5000** | HTTP + SSE | Agentic hub (LangGraph + FastAPI) |
+| salesforce-mcp | **4000** | SSE/HTTP | FastMCP 3.4.2 server for Salesforce |
+| sap-mcp | **4001** | SSE/HTTP | FastMCP 3.4.2 server for SAP |
+| workday-mcp | **4002** | SSE/HTTP | FastMCP 3.4.2 server for Workday |
+| jira-mcp | **4003** | SSE/HTTP | FastMCP 3.4.2 server for Jira |
 | local-mcp | **Stdio** | stdin/stdout | Spawned as subprocess by Hub; do NOT start manually |
-| hub-frontend | **5173** | HTTP | React dashboard (Vite dev server) |
+| hub-frontend | **3000** | HTTP | React dashboard (Vite dev server) |
 
 ---
 
@@ -159,7 +159,7 @@
 | `local__list_internal_projects` | read | List all internal projects |
 | `local__ping` | ping | Health check |
 
-### Salesforce MCP — 7 tools (SSE :8010)
+### Salesforce MCP — 7 tools (SSE :4000)
 | Tool | Operation | Description |
 |------|-----------|-------------|
 | `salesforce__list_accounts` | read | List all CRM accounts (unwraps paginated `items`) |
@@ -170,7 +170,7 @@
 | `salesforce__log_activity` | write | Log CRM activity |
 | `salesforce__ping` | ping | Health check |
 
-### SAP MCP — 7 tools (SSE :8011)
+### SAP MCP — 7 tools (SSE :4001)
 | Tool | Operation | Description |
 |------|-----------|-------------|
 | `sap__get_inventory` | read | Get inventory item by ID |
@@ -181,7 +181,7 @@
 | `sap__get_cost_center_spend` | read | Get cost center spend |
 | `sap__ping` | ping | Health check |
 
-### Workday MCP — 6 tools (SSE :8012)
+### Workday MCP — 6 tools (SSE :4002)
 | Tool | Operation | Description |
 |------|-----------|-------------|
 | `workday__get_employee` | read | Get employee by ID |
@@ -191,7 +191,7 @@
 | `workday__get_payroll_summary` | read | Get payroll summary |
 | `workday__ping` | ping | Health check |
 
-### Jira MCP — 7 tools (SSE :8013)
+### Jira MCP — 7 tools (SSE :4003)
 | Tool | Operation | Description |
 |------|-----------|-------------|
 | `jira__list_issues` | read | List issues for a project (unwraps paginated `items`) |
@@ -457,7 +457,7 @@ def route_after_analysis(state):
 ```
 
 ### MCP Server Restart Requirement
-MCP servers (ports 8010–8013) do **not** use `--reload`. Any change to `mcp_servers/*/tools.py` requires a manual kill-and-restart of the affected server process.
+MCP servers (ports 4000–4003) do **not** use `--reload`. Any change to `mcp_servers/*/tools.py` requires a manual kill-and-restart of the affected server process.
 
 ---
 

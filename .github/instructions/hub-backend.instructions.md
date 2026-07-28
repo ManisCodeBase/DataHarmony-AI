@@ -76,10 +76,10 @@ All events use `text/event-stream` format: `data: {json}\n\n`
 Required in `apps/hub-backend/.env`:
 ```
 OPENAI_API_KEY=sk-proj-...
-SALESFORCE_MCP_URL=http://localhost:8010/mcp
-SAP_MCP_URL=http://localhost:8011/mcp
-WORKDAY_MCP_URL=http://localhost:8012/mcp
-JIRA_MCP_URL=http://localhost:8013/mcp
+SALESFORCE_MCP_URL=http://localhost:4000/sse
+SAP_MCP_URL=http://localhost:4001/sse
+WORKDAY_MCP_URL=http://localhost:4002/sse
+JIRA_MCP_URL=http://localhost:4003/sse
 DATABASE_URL=postgresql+asyncpg://Mani:Mani%40pg01@localhost:5433/mcp_demo
 ```
 

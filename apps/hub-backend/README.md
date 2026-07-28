@@ -34,7 +34,7 @@ uvicorn main:app --reload --port 8005
 | `WORKDAY_MCP_URL` | Workday MCP SSE URL | `http://localhost:9003/sse` |
 | `JIRA_MCP_URL` | Jira MCP SSE URL | `http://localhost:9004/sse` |
 | `REPORTS_DIR` | PDF output directory | `./reports` |
-| `ALLOWED_ORIGINS` | CORS origins (comma-separated) | `http://localhost:5173` |
+| `ALLOWED_ORIGINS` | CORS origins (comma-separated) | `http://localhost:3000` |
 
 ## API Endpoints
 

@@ -7,10 +7,10 @@ Five FastMCP 2.x servers that bridge the LangGraph Hub to enterprise FastAPI bac
 ```
 LangGraph Hub
  ├─ Local Server    (Stdio)       → company-backend   :8000
- ├─ Salesforce MCP (SSE :8010)   → salesforce-backend :8001
- ├─ SAP MCP        (SSE :8011)   → sap-backend        :8002
- ├─ Workday MCP    (SSE :8012)   → workday-backend    :8003
- └─ Jira MCP       (SSE :8013)   → jira-backend       :8004
+ ├─ Salesforce MCP (SSE :4000)   → salesforce-backend :5001
+ ├─ SAP MCP        (SSE :4001)   → sap-backend        :5002
+ ├─ Workday MCP    (SSE :4002)   → workday-backend    :5003
+ └─ Jira MCP       (SSE :4003)   → jira-backend       :5004
 ```
 
 ## Tool Inventory (32 total)
@@ -18,10 +18,10 @@ LangGraph Hub
 | Server      | Tools | Port  |
 |-------------|-------|-------|
 | local       | 5     | stdio |
-| salesforce  | 7     | 8010  |
-| sap         | 7     | 8011  |
-| workday     | 6     | 8012  |
-| jira        | 7     | 8013  |
+| salesforce  | 7     | 4000  |
+| sap         | 7     | 4001  |
+| workday     | 6     | 4002  |
+| jira        | 7     | 4003  |
 
 ## Running Locally
 
@@ -30,10 +30,10 @@ Each SSE server can be started with:
 ```bash
 # From project root — PYTHONPATH must include the root
 set PYTHONPATH=%CD%
-python -m mcp_servers.salesforce.server   # port 8010
-python -m mcp_servers.sap.server          # port 8011
-python -m mcp_servers.workday.server      # port 8012
-python -m mcp_servers.jira.server         # port 8013
+python -m mcp_servers.salesforce.server   # port 4000
+python -m mcp_servers.sap.server          # port 4001
+python -m mcp_servers.workday.server      # port 4002
+python -m mcp_servers.jira.server         # port 4003
 ```
 
 The Local (Stdio) server is spawned by the Hub automatically. To test it standalone:
