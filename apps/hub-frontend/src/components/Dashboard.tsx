@@ -89,8 +89,8 @@ export function Dashboard() {
               <MessageSquare className="w-4 h-4 text-white" />
             </div>
             <div className="hidden sm:block">
-              <p className="text-sm font-semibold leading-tight">Agentic AI Hub</p>
-              <p className="text-xs text-gray-500 leading-tight">Multi-Agent Enterprise System</p>
+              <p className="text-sm font-semibold leading-tight">DataHarmony-AI</p>
+              <p className="text-xs text-gray-500 leading-tight">Enterprise CRUD Orchestration Platform</p>
             </div>
           </div>
 

@@ -395,6 +395,17 @@ For a faster demo, temporarily set `APPROVAL_TIMEOUT_MIN=1` in `.env` and restar
 
 ---
 
+## Testing & Validation
+
+For complete step-by-step testing procedures including expected outputs, verification steps, and success criteria for all 5 production readiness scenarios, see:
+
+→ **[specs/007-5-5-readiness/TESTING_GUIDE.md](specs/007-5-5-readiness/TESTING_GUIDE.md)**
+
+Quick reference for operators:
+→ [Pending_items/QUICK_REFERENCE.md](Pending_items/QUICK_REFERENCE.md)
+
+---
+
 ## Running the Test Suite
 
 ```powershell

@@ -85,7 +85,7 @@ def _build_planner_system_prompt() -> str:
 def make_planner_node(llm: BaseChatModel):
     """Factory: returns a planner_node callable suitable for StateGraph.add_node."""
     _system_prompt = _build_planner_system_prompt()
-    structured_llm = llm.with_structured_output(Plan)
+    structured_llm = llm.with_structured_output(Plan, method="json_mode")
 
     async def planner_node(state: GraphState) -> dict[str, Any]:
         replan_count = state.get("replan_count", 0)

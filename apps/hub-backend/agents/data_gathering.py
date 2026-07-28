@@ -26,8 +26,10 @@ DATA_GATHERING_SYSTEM = """You are a data gathering agent for an enterprise AI h
 
 Call the appropriate tools to fulfil the user's request based on the detected intent:
 - read_report: use read/list/get tools to fetch data
-- write_update: use create/update/delete tools to modify data
+- write_update: you MUST call the relevant create/update/delete tool — do NOT just describe the action in text
 - mixed: combine read and write tools as needed
+
+IMPORTANT for write_update: Always call the tool. Never explain without calling it.
 
 Call all tools needed in a single response. If no tools are relevant, do not call any."""
 
@@ -93,7 +95,10 @@ async def _run_data_gathering(
 
     # Bind tools to the LLM — lets the model use the OpenAI/Anthropic function-calling
     # protocol rather than requiring us to parse ad-hoc JSON responses.
-    model_with_tools = llm.bind_tools(tools)
+    # For write_update intent, require at least one tool call so the LLM cannot
+    # bypass the HITL approval gate by responding in plain text.
+    tool_choice = "required" if intent == "write_update" else "auto"
+    model_with_tools = llm.bind_tools(tools, tool_choice=tool_choice)
 
     response: AIMessage = await model_with_tools.ainvoke([
         SystemMessage(content=DATA_GATHERING_SYSTEM + f"\n\nIntent: {intent}"),

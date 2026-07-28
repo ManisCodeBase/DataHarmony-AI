@@ -138,8 +138,8 @@ Write-Header "Tier 3 - Hub Backend"
 Start-ServiceIfPortFree "Hub Backend :5000" 5000 `
     "Set-Location '$root\apps\hub-backend'; & '.venv\Scripts\python.exe' run_hub.py"
 
-Write-Host "  Waiting for hub-backend (LangGraph + MCP init ~15s)..." -ForegroundColor Gray
-Wait-Port 5000 "Hub Backend :5000" 30 | Out-Null
+Write-Host "  Waiting for hub-backend (LangGraph + MCP init ~40-50s)..." -ForegroundColor Gray
+Wait-Port 5000 "Hub Backend :5000" 60 | Out-Null
 
 # =============================================================================
 # TIER 4 - Frontends (:3000 - :3004) - skipped when -BackendsOnly
