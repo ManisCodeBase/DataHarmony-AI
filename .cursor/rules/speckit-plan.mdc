@@ -1,0 +1,60 @@
+---
+description: Create a technical implementation plan with architecture and stack decisions
+globs: ["specs/**/*"]
+alwaysApply: false
+---
+
+# /speckit.plan
+
+## Purpose
+Create a comprehensive technical implementation plan. NOW you specify the tech stack and architecture.
+
+## When to Use
+- After `/speckit.specify` (and optionally `/speckit.clarify`)
+- Before `/speckit.tasks`
+
+## Instructions
+
+When the user invokes this command:
+
+1. **Load Prerequisites**:
+   - Read `.specify/memory/constitution.md` for constraints
+   - Read `specs/{feature}/spec.md` for requirements
+
+2. **Constitution Compliance Check**:
+   - Verify plan aligns with project principles
+   - Document any deviations with justification
+
+3. **Gather Technical Decisions**:
+   - Tech stack (backend, frontend, database)
+   - Architecture patterns
+   - API design
+   - Data models
+   - Security considerations
+   - Observability approach
+
+4. **Create plan.md** using template:
+   - Read template from `.specify/templates/plan-template.md`
+   - Include architecture diagrams (Mermaid)
+   - Document key technical decisions with rationale
+   - Define testing strategy
+   - Identify risks and mitigations
+
+5. **Create Supporting Artifacts** (as needed):
+   - `research.md` - Research findings
+   - `data-model.md` - Database schema
+   - `contracts/api-spec.json` - API contracts
+
+## Output Location
+`specs/{feature}/plan.md`
+
+## Template Reference
+@.specify/templates/plan-template.md
+
+## Constitution Reference
+@.specify/memory/constitution.md
+
+## Example Usage
+```
+User: /speckit.plan for 002-simulated-products using FastAPI, PostgreSQL, React 18, TypeScript, and Tailwind CSS
+```

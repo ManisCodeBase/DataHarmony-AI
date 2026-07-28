@@ -1,0 +1,79 @@
+name: Deploy Salesforce
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/salesforce-backend/**'
+      - 'apps/salesforce-frontend/**'
+  workflow_dispatch:
+
+env:
+  AZURE_RESOURCE_GROUP: rg-mcp-report-hub-prod
+  ACR_NAME: acrmcphubprod
+
+jobs:
+  build-backend:
+    name: Build Salesforce Backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      
+      - name: Login to ACR
+        uses: azure/docker-login@v1
+        with:
+          login-server: ${{ env.ACR_NAME }}.azurecr.io
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+      
+      - name: Build and push
+        uses: docker/build-push-action@v5
+        with:
+          context: ./apps/salesforce-backend
+          push: true
+          tags: ${{ env.ACR_NAME }}.azurecr.io/salesforce-api:${{ github.sha }},${{ env.ACR_NAME }}.azurecr.io/salesforce-api:latest
+
+  deploy-backend:
+    name: Deploy Salesforce Backend
+    runs-on: ubuntu-latest
+    needs: build-backend
+    steps:
+      - name: Azure Login
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+      
+      - name: Deploy to Container App
+        uses: azure/container-apps-deploy-action@v1
+        with:
+          resourceGroup: ${{ env.AZURE_RESOURCE_GROUP }}
+          containerAppName: aca-salesforce-api-prod
+          imageToDeploy: ${{ env.ACR_NAME }}.azurecr.io/salesforce-api:${{ github.sha }}
+
+  deploy-frontend:
+    name: Deploy Salesforce Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      
+      - name: Install and build
+        working-directory: apps/salesforce-frontend
+        run: |
+          npm ci
+          npm run build
+      
+      - name: Deploy to Azure Static Web Apps
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_SWA_SALESFORCE_TOKEN }}
+          action: upload
+          app_location: apps/salesforce-frontend
+          output_location: dist

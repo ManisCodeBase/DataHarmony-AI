@@ -1,0 +1,116 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://spec.local/006/sse-events",
+  "title": "SSE Event Payloads — Feature 006",
+  "description": "JSON Schema definitions for every new SSE event data payload introduced in feature 006.",
+  "definitions": {
+    "approval_required": {
+      "type": "object",
+      "required": ["thread_id", "checkpoint_id", "tool_name", "system", "operation", "tool_args", "human_summary", "proposed_at", "expires_at"],
+      "properties": {
+        "thread_id":      { "type": "string", "format": "uuid" },
+        "checkpoint_id":  { "type": "string" },
+        "tool_name":      { "type": "string" },
+        "system":         { "type": "string", "enum": ["salesforce","sap","workday","jira","local"] },
+        "operation":      { "type": "string", "enum": ["create","update","delete"] },
+        "tool_args":      { "type": "object" },
+        "diff_preview":   {
+          "type": ["object","null"],
+          "properties": {
+            "before": { "type": ["object","null"] },
+            "after":  { "type": "object" }
+          }
+        },
+        "human_summary":  { "type": "string" },
+        "proposed_at":    { "type": "string", "format": "date-time" },
+        "expires_at":     { "type": "string", "format": "date-time" }
+      }
+    },
+    "plan_created": {
+      "type": "object",
+      "required": ["steps"],
+      "properties": {
+        "goal":                   { "type": "string" },
+        "steps":                  { "type": "array", "maxItems": 10, "items": { "$ref": "#/definitions/plan_step_schema" } },
+        "estimated_duration_ms":  { "type": "number" }
+      }
+    },
+    "plan_step_schema": {
+      "type": "object",
+      "required": ["index","tool_name","system","operation"],
+      "properties": {
+        "index":       { "type": "integer", "minimum": 0, "maximum": 9 },
+        "tool_name":   { "type": "string" },
+        "system":      { "type": "string" },
+        "operation":   { "type": "string", "enum": ["read","create","update","delete"] },
+        "reasoning":   { "type": "string" }
+      }
+    },
+    "plan_step_start": {
+      "type": "object",
+      "required": ["step_index","tool_name","resolved_args"],
+      "properties": {
+        "step_index":    { "type": "integer" },
+        "tool_name":     { "type": "string" },
+        "resolved_args": { "type": "object" }
+      }
+    },
+    "plan_step_end": {
+      "type": "object",
+      "required": ["step_index","success","duration_ms"],
+      "properties": {
+        "step_index":      { "type": "integer" },
+        "success":         { "type": "boolean" },
+        "result_preview":  { "type": ["string","null"] },
+        "error_message":   { "type": ["string","null"] },
+        "duration_ms":     { "type": "number" }
+      }
+    },
+    "plan_replanned": {
+      "type": "object",
+      "required": ["reason","old_step_count","new_step_count"],
+      "properties": {
+        "reason":          { "type": "string" },
+        "old_step_count":  { "type": "integer" },
+        "new_step_count":  { "type": "integer" }
+      }
+    },
+    "plan_complete": {
+      "type": "object",
+      "required": ["total_steps","successful_steps"],
+      "properties": {
+        "total_steps":      { "type": "integer" },
+        "successful_steps": { "type": "integer" }
+      }
+    },
+    "handoff_start": {
+      "type": "object",
+      "required": ["from_agent","to_agent","sub_question"],
+      "properties": {
+        "from_agent":   { "type": "string" },
+        "to_agent":     { "type": "string" },
+        "sub_question": { "type": "string" }
+      }
+    },
+    "handoff_end": {
+      "type": "object",
+      "required": ["from_agent","to_agent","success"],
+      "properties": {
+        "from_agent":      { "type": "string" },
+        "to_agent":        { "type": "string" },
+        "success":         { "type": "boolean" },
+        "result_summary":  { "type": ["string","null"] }
+      }
+    },
+    "synthesis_findings": {
+      "type": "object",
+      "required": ["correlation_count","anomaly_count","risk_flag_count"],
+      "properties": {
+        "correlation_count":    { "type": "integer" },
+        "anomaly_count":        { "type": "integer" },
+        "risk_flag_count":      { "type": "integer" },
+        "recommendation_count": { "type": "integer" }
+      }
+    }
+  }
+}

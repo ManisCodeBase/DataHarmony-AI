@@ -1,0 +1,52 @@
+---
+description: Cross-artifact consistency and coverage analysis
+globs: ["specs/**/*"]
+alwaysApply: false
+---
+
+# /speckit.analyze
+
+## Purpose
+Analyze spec artifacts for consistency, completeness, and alignment with the constitution before implementation.
+
+## When to Use
+- After `/speckit.tasks` and before `/speckit.implement`
+- To verify spec quality
+
+## Instructions
+
+When the user invokes this command:
+
+1. **Load All Artifacts**:
+   - Constitution: `.specify/memory/constitution.md`
+   - Spec: `specs/{feature}/spec.md`
+   - Plan: `specs/{feature}/plan.md`
+   - Tasks: `specs/{feature}/tasks.md`
+
+2. **Constitution Alignment Check**:
+   - Does plan follow architecture principles?
+   - Are code quality standards addressed?
+   - Is testing strategy adequate?
+   - Are observability requirements met?
+   - Are security constraints followed?
+
+3. **Cross-Artifact Consistency**:
+   - Every user story has tasks
+   - Every task traces to a requirement
+   - Tech stack matches plan
+   - File paths are consistent
+
+4. **Coverage Analysis**:
+   - All acceptance criteria have tests planned
+   - All APIs have error handling
+   - All components have observability
+
+5. **Generate Report**:
+   - List any gaps or inconsistencies
+   - Suggest fixes
+   - Rate overall readiness (Ready/Needs Work/Blocked)
+
+## Example Usage
+```
+User: /speckit.analyze feature 002-simulated-products
+```

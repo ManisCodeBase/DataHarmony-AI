@@ -1,0 +1,50 @@
+{# Cross-System Insights partial — included in all report templates when
+   synthesis_findings is non-empty.
+   Context variable: synthesis  (SynthesisFindings as a dict)
+#}
+---
+
+## Cross-System Insights
+
+*Findings that span multiple enterprise systems and are not visible in any single-system view.*
+
+{% if synthesis.correlations %}
+### Correlations
+
+| Systems | Join Key | Finding |
+|---------|----------|---------|
+{% for c in synthesis.correlations %}
+| {{ c.systems | join(" · ") }} | `{{ c.join_key }}` | {{ c.finding }} |
+{% endfor %}
+
+{% endif %}
+{% if synthesis.risk_flags %}
+### Risk Flags
+
+{% for r in synthesis.risk_flags %}
+#### {% if r.severity == "high" %}🔴{% elif r.severity == "medium" %}🟡{% else %}🟢{% endif %} {{ r.title }}
+
+{{ r.description }}
+
+**Systems:** {{ r.systems_involved | join(", ") }}  **Severity:** {{ r.severity | title }}
+
+{% endfor %}
+{% endif %}
+{% if synthesis.anomalies %}
+### Anomalies
+
+| System | Entity | Field | Observed | Expected | Severity |
+|--------|--------|-------|----------|----------|----------|
+{% for a in synthesis.anomalies %}
+| {{ a.system }} | `{{ a.entity_id }}` | {{ a.field }} | {{ a.value }} | {{ a.expected }} | {{ a.severity }} |
+{% endfor %}
+
+{% endif %}
+{% if synthesis.recommendations %}
+### Recommendations
+
+{% for rec in synthesis.recommendations %}
+- **[{{ rec.priority | upper }}]** **{{ rec.title }}** — {{ rec.action }}
+{% endfor %}
+
+{% endif %}

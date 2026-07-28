@@ -1,0 +1,47 @@
+---
+description: View or update the project constitution with non-negotiable principles
+globs: ["**/*"]
+alwaysApply: false
+---
+
+# /speckit.constitution
+
+## Purpose
+Create or update the project's governing principles and development guidelines that will guide all subsequent development phases.
+
+## When to Use
+- At project start to establish principles
+- When principles need updating
+- Before starting new major features
+
+## Instructions
+
+When the user invokes this command:
+
+1. **Read Current Constitution** (if exists):
+   - Check for `.specify/memory/constitution.md`
+   - Display current principles if file exists
+
+2. **If Creating New Constitution**, gather:
+   - Code quality standards
+   - Testing requirements
+   - Security constraints
+   - Performance requirements
+   - UX consistency guidelines
+   - Technology constraints
+
+3. **Write Constitution**:
+   - Create/update `.specify/memory/constitution.md`
+   - Include all non-negotiable project principles
+   - Add quality gates for each development phase
+
+## Output Location
+`.specify/memory/constitution.md`
+
+## Example Usage
+```
+User: /speckit.constitution Create principles focused on code quality, async-first patterns, and comprehensive testing
+```
+
+## Current Project Constitution
+@.specify/memory/constitution.md

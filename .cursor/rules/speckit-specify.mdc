@@ -1,0 +1,55 @@
+---
+description: Create a feature specification defining what to build
+globs: ["specs/**/*", ".specify/**/*"]
+alwaysApply: false
+---
+
+# /speckit.specify
+
+## Purpose
+Define what you want to build. Focus on the **what** and **why**, NOT the tech stack.
+
+## When to Use
+- Starting a new feature
+- Documenting requirements for existing functionality
+- Before technical planning
+
+## Instructions
+
+When the user invokes this command:
+
+1. **Identify Feature**:
+   - Get feature number (e.g., 002)
+   - Get feature name
+   - Locate or create `specs/{NNN}-{feature-slug}/`
+
+2. **Gather Requirements**:
+   - User stories (As a... I want... So that...)
+   - Acceptance criteria for each story
+   - Functional requirements
+   - Non-functional requirements
+   - Dependencies on other features
+
+3. **Create spec.md** using template:
+   - Read template from `.specify/templates/spec-template.md`
+   - Fill in all sections
+   - Do NOT include tech stack details
+
+4. **Validate**:
+   - All user stories have acceptance criteria
+   - Requirements are testable
+   - Dependencies identified
+
+## Output Location
+`specs/{NNN}-{feature-slug}/spec.md`
+
+## Template Reference
+@.specify/templates/spec-template.md
+
+## Constitution Reference
+@.specify/memory/constitution.md
+
+## Example Usage
+```
+User: /speckit.specify Build four enterprise simulation applications - Salesforce CRM, SAP ERP, Workday HCM, and Jira Ticketing - each with full CRUD APIs and live verification grids
+```

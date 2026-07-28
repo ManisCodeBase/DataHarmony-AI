@@ -1,0 +1,56 @@
+---
+description: Generate an actionable task breakdown from the technical plan
+globs: ["specs/**/*"]
+alwaysApply: false
+---
+
+# /speckit.tasks
+
+## Purpose
+Break down the technical plan into specific, actionable tasks organized by user story with dependency tracking.
+
+## When to Use
+- After `/speckit.plan`
+- Before `/speckit.implement`
+
+## Instructions
+
+When the user invokes this command:
+
+1. **Load Prerequisites**:
+   - Read `specs/{feature}/spec.md` for user stories
+   - Read `specs/{feature}/plan.md` for technical approach
+
+2. **Generate Task Breakdown**:
+   - Organize tasks by user story
+   - Each task should be completable in a single session
+   - Include specific file paths
+   - Mark parallel tasks with `[P]`
+   - Mark dependencies with `(depends on T###)`
+
+3. **Create tasks.md** using template:
+   - Read template from `.specify/templates/tasks-template.md`
+   - Include checkpoints after each user story
+   - Add execution wave DAG diagram
+   - Include task summary table
+
+4. **Task Format**:
+   ```
+   #### T001: Task Title
+   - **File(s):** `path/to/file.py`
+   - **Description:** What needs to be done
+   - **Acceptance:** How to verify completion
+   - [ ] Subtask 1
+   - [ ] Subtask 2
+   ```
+
+## Output Location
+`specs/{feature}/tasks.md`
+
+## Template Reference
+@.specify/templates/tasks-template.md
+
+## Example Usage
+```
+User: /speckit.tasks for feature 002-simulated-products
+```

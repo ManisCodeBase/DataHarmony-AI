@@ -1,0 +1,53 @@
+---
+description: Resolve ambiguities in a feature specification through structured questioning
+globs: ["specs/**/*"]
+alwaysApply: false
+---
+
+# /speckit.clarify
+
+## Purpose
+Identify and resolve ambiguities, gaps, or unclear requirements in a feature specification before planning.
+
+## When to Use
+- After `/speckit.specify` and before `/speckit.plan`
+- When spec has unclear requirements
+- When edge cases need documentation
+
+## Instructions
+
+When the user invokes this command:
+
+1. **Load Feature Spec**:
+   - Identify target feature (e.g., 002-simulated-products)
+   - Read `specs/{feature}/spec.md`
+
+2. **Analyze for Gaps**:
+   - Unclear acceptance criteria
+   - Missing edge cases
+   - Undefined behavior scenarios
+   - Ambiguous terminology
+   - Missing non-functional requirements
+
+3. **Ask Structured Questions**:
+   - One topic at a time
+   - Provide options where possible
+   - Track answers
+
+4. **Update spec.md**:
+   - Add "Clarifications" section with session date
+   - Document Q&A pairs
+   - Update affected requirements
+
+## Output Location
+Updates `specs/{feature}/spec.md` with Clarifications section
+
+## Example Questions
+- "For the live grid polling, should updates appear immediately or with a configurable delay?"
+- "When a CRUD operation fails, should the UI show a toast notification, modal, or inline error?"
+- "Should seed data be randomized on each run or deterministic?"
+
+## Example Usage
+```
+User: /speckit.clarify for feature 002-simulated-products
+```

@@ -1,0 +1,61 @@
+---
+description: Execute tasks from the task breakdown to implement a feature
+globs: ["**/*"]
+alwaysApply: false
+---
+
+# /speckit.implement
+
+## Purpose
+Execute all tasks to build the feature according to the plan. Work through tasks in dependency order.
+
+## When to Use
+- After `/speckit.tasks`
+- When ready to write code
+
+## Instructions
+
+When the user invokes this command:
+
+1. **Validate Prerequisites**:
+   - Check `.specify/memory/constitution.md` exists
+   - Check `specs/{feature}/spec.md` exists
+   - Check `specs/{feature}/plan.md` exists
+   - Check `specs/{feature}/tasks.md` exists
+   - If any missing, prompt user to run appropriate command first
+
+2. **Load Context**:
+   - Read constitution for principles
+   - Read spec for requirements
+   - Read plan for technical approach
+   - Read tasks for execution order
+
+3. **Execute Tasks**:
+   - Follow dependency order (respect `depends on` markers)
+   - Execute parallel tasks `[P]` together when possible
+   - Mark tasks complete as you go
+   - Stop at checkpoints to validate
+
+4. **For Each Task**:
+   - Create/modify files as specified
+   - Follow constitution principles
+   - Add appropriate tests
+   - Update task status in tasks.md
+
+5. **Quality Gates**:
+   - Run linters after each major task
+   - Verify acceptance criteria met
+   - Ensure no TypeScript/Python errors
+
+## Constitution Reference
+@.specify/memory/constitution.md
+
+## Example Usage
+```
+User: /speckit.implement feature 002-simulated-products starting from T001
+```
+
+Or to continue from a specific task:
+```
+User: /speckit.implement 002-simulated-products continue from T006
+```

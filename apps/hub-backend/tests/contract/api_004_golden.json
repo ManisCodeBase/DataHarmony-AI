@@ -1,0 +1,75 @@
+{
+  "_comment": "Golden snapshot of Feature 004 API endpoint signatures. Any change to these paths, methods, or required parameters is a breaking change.",
+  "_generated": "2026-07-19",
+  "_feature": "004-agentic-hub",
+  "endpoints": [
+    {
+      "method": "POST",
+      "path": "/api/chat",
+      "description": "Send a chat message; returns SSE stream",
+      "required_request_fields": ["message"]
+    },
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "description": "Hub + MCP server status",
+      "response_fields": ["status", "mcp_servers", "total_tools_available", "total_tools_expected"]
+    },
+    {
+      "method": "POST",
+      "path": "/api/health/refresh",
+      "description": "Force re-probe all MCP servers"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports",
+      "description": "List archived PDF reports"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/{id}/download",
+      "description": "Download a PDF by ID"
+    },
+    {
+      "method": "GET",
+      "path": "/api/graph/events",
+      "description": "SSE feed of graph node events"
+    },
+    {
+      "method": "GET",
+      "path": "/api/traces/{trace_id}",
+      "description": "Node execution log for a trace"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/maintenance/cleanup",
+      "description": "Purge expired reports"
+    }
+  ],
+  "new_006_endpoints": [
+    {
+      "method": "POST",
+      "path": "/api/chat/{thread_id}/resume",
+      "description": "Resume graph paused at approval interrupt",
+      "available_from": "v6_hitl"
+    },
+    {
+      "method": "GET",
+      "path": "/api/conversations",
+      "description": "List active conversation threads",
+      "available_from": "v6_memory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/conversations/{thread_id}",
+      "description": "Full turn history for a thread",
+      "available_from": "v6_memory"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/conversations/{thread_id}",
+      "description": "Purge thread + checkpoints",
+      "available_from": "v6_memory"
+    }
+  ]
+}
