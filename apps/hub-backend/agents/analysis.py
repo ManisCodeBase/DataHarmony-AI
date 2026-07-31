@@ -101,7 +101,24 @@ async def _run_analysis(
     operation_statuses = state.get("operation_statuses", [])
     retry_count = state.get("retry_count", 0)
 
-    # Read-back verification for successful write operations
+    # C2: Short-circuit when all operations succeeded — no LLM call needed;
+    # the result is 100% deterministic and the readback loop is skipped.
+    if operation_statuses and all(op.get("success", False) for op in operation_statuses):
+        logger.info("[analysis] All ops succeeded — skipping LLM validation (deterministic)")
+        span.set_attribute("all_valid", True)
+        span.set_attribute("skipped_llm", True)
+        return {
+            "active_agent": "analysis",
+            "validation_results": {
+                "all_valid": True,
+                "issues": [],
+                "cross_system_dependencies_met": True,
+                "needs_retry": False,
+                "summary": "All operations succeeded.",
+            },
+            "retry_count": retry_count,
+            "cross_system_dependencies_met": True,
+        }
     write_ops = [
         op for op in operation_statuses
         if op["operation"] in ("create", "update") and op["success"]

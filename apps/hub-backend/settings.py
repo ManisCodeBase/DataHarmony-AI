@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     # Direct OpenAI
     openai_api_key: str = Field(default="", alias="OPENAI_API_KEY")
     openai_model: str = Field(default="gpt-4o", alias="OPENAI_MODEL")
+    openai_mini_model: str = Field(default="gpt-4o-mini", alias="OPENAI_MINI_MODEL")
 
     # Azure OpenAI (kept for future use / enterprise deployment)
     azure_openai_endpoint: str = Field(default="", alias="AZURE_OPENAI_ENDPOINT")

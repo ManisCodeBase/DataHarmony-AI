@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Send, Loader2, FileDown, MessageSquare } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { streamChat } from '../api/chat';
 import { ChatMessage } from '../types/state';
 import { SSEEvent, AgentMessageEvent, ClarificationNeededEvent } from '../types/events';
@@ -158,7 +160,11 @@ export function ChatPanel({ threadId, onThreadCreated: _onThreadCreated }: Reado
                 </div>
               ) : (
                 <>
-                  <p className="whitespace-pre-wrap">{msg.content}</p>
+                  <div className="prose prose-invert prose-sm max-w-none">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                      {msg.content}
+                    </ReactMarkdown>
+                  </div>
                   {msg.downloadUrl && (
                     <a
                       href={`${API_BASE_URL}${msg.downloadUrl}`}

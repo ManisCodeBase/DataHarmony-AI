@@ -81,8 +81,8 @@ async def _run_data_gathering(
 ) -> dict[str, Any]:
     last_message = state["messages"][-1].content if state["messages"] else ""
 
-    # Classify intent
-    intent = await classify_intent(last_message, llm)
+    # C1: Reuse intent classified by ingest_node — avoids a second LLM call for the same message.
+    intent = state.get("intent") or await classify_intent(last_message, llm)
     span.set_attribute("intent", intent)
 
     if intent == "clarification_needed":

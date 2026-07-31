@@ -30,7 +30,11 @@ logger = logging.getLogger(__name__)
 
 
 def _make_ingest_node(llm: BaseChatModel) -> Any:
-    """Create the ingest node that classifies intent."""
+    """Create the ingest node that classifies intent.
+
+    Uses the mini LLM (if provided) since classification is a short, low-complexity
+    task that does not require frontier model intelligence.
+    """
     async def ingest_and_classify(state: GraphState) -> dict[str, Any]:
         from graph.classifier import classify_intent
         last_message = state["messages"][-1].content if state["messages"] else ""
@@ -45,6 +49,7 @@ def _build_legacy_graph(
     llm: BaseChatModel,
     pdf_generator: Any,
     checkpointer: Optional[Any] = None,
+    llm_mini: Optional[BaseChatModel] = None,
 ) -> Any:
     """Feature 004 tri-agent graph — optionally compiled with a checkpointer.
 
@@ -53,12 +58,13 @@ def _build_legacy_graph(
     """
     tools = pool.get_tools()
     tool_map = pool.get_tool_map()
+    _mini = llm_mini or llm   # fall back to full LLM if mini not provided
 
     graph = StateGraph(GraphState)
 
-    ingest_node    = _make_ingest_node(llm)
+    ingest_node    = _make_ingest_node(_mini)
     data_node      = functools.partial(data_gathering_agent, tools=tools, llm=llm)
-    analysis_node  = functools.partial(analysis_agent, tool_map=tool_map, llm=llm)
+    analysis_node  = functools.partial(analysis_agent, tool_map=tool_map, llm=_mini)
     report_node    = functools.partial(report_compiler_agent, llm=llm, pdf_generator=pdf_generator)
 
     graph.add_node("ingest",          ingest_node)
@@ -100,6 +106,7 @@ def _build_planexec_graph(
     pdf_generator: Any,
     checkpointer: Optional[Any] = None,
     with_synthesis: bool = False,
+    llm_mini: Optional[BaseChatModel] = None,
 ) -> Any:
     """Plan-and-execute graph for v6_planexec+ modes.
 
@@ -110,13 +117,14 @@ def _build_planexec_graph(
 
     tools = pool.get_tools()
     tool_map = pool.get_tool_map()
+    _mini = llm_mini or llm
 
     planexec_sg    = build_planexec_subgraph(llm=llm, tools=tools)
-    analysis_node  = functools.partial(analysis_agent, tool_map=tool_map, llm=llm)
+    analysis_node  = functools.partial(analysis_agent, tool_map=tool_map, llm=_mini)
     report_node    = functools.partial(report_compiler_agent, llm=llm, pdf_generator=pdf_generator)
 
     graph = StateGraph(GraphState)
-    graph.add_node("ingest",          _make_ingest_node(llm))
+    graph.add_node("ingest",          _make_ingest_node(_mini))
     graph.add_node("data_gathering",  planexec_sg)
     graph.add_node("analysis",        analysis_node)
     graph.add_node("report_compiler", report_node)
@@ -171,6 +179,7 @@ def _build_v6_supervisor_graph(
     llm: BaseChatModel,
     pdf_generator: Any,
     checkpointer: Optional[Any] = None,
+    llm_mini: Optional[BaseChatModel] = None,
 ) -> Any:
     """Full v6 multi-agent graph: supervisor + 5 workers + synthesis + report_compiler.
 
@@ -188,6 +197,7 @@ def _build_v6_supervisor_graph(
 
     tools = pool.get_tools()
     tool_map = pool.get_tool_map()
+    _mini = llm_mini or llm
 
     # Build 5 domain workers
     workers = build_all_workers(llm=llm, tools=tools)
@@ -200,13 +210,13 @@ def _build_v6_supervisor_graph(
         checkpointer=checkpointer,
     )
 
-    analysis_node = functools.partial(analysis_agent, tool_map=tool_map, llm=llm)
+    analysis_node = functools.partial(analysis_agent, tool_map=tool_map, llm=_mini)
     report_node   = functools.partial(report_compiler_agent, llm=llm, pdf_generator=pdf_generator)
     synthesis_fn  = make_synthesis_node(llm)
     extractor_fn  = make_tool_output_extractor_node()
 
     graph = StateGraph(GraphState)
-    graph.add_node("ingest",          _make_ingest_node(llm))
+    graph.add_node("ingest",          _make_ingest_node(_mini))
     graph.add_node("data_gathering",  supervisor_graph)      # supervisor topology
     graph.add_node("tool_extractor",  extractor_fn)           # converts msgs to tool_outputs
     graph.add_node("analysis",        analysis_node)
@@ -251,15 +261,16 @@ def build_graph(
     llm: BaseChatModel,
     pdf_generator: Any,
     checkpointer: Optional[Any] = None,
+    llm_mini: Optional[BaseChatModel] = None,
 ) -> Any:
     """Build and compile the LangGraph workflow according to HUB_MODE."""
     mode = settings.hub_mode
 
     if settings.hub_mode == "legacy":
-        return _build_legacy_graph(pool, llm, pdf_generator, checkpointer=None)
+        return _build_legacy_graph(pool, llm, pdf_generator, checkpointer=None, llm_mini=llm_mini)
 
     if settings.hub_mode == "v6":
-        return _build_v6_supervisor_graph(pool, llm, pdf_generator, checkpointer=checkpointer)
+        return _build_v6_supervisor_graph(pool, llm, pdf_generator, checkpointer=checkpointer, llm_mini=llm_mini)
 
     if settings.hub_mode_at_least("v6_planexec"):
         with_synthesis = settings.hub_mode_at_least("v6_synthesis")
@@ -267,10 +278,11 @@ def build_graph(
             pool, llm, pdf_generator,
             checkpointer=checkpointer,
             with_synthesis=with_synthesis,
+            llm_mini=llm_mini,
         )
 
     if settings.hub_mode_at_least("v6_memory"):
-        return _build_legacy_graph(pool, llm, pdf_generator, checkpointer=checkpointer)
+        return _build_legacy_graph(pool, llm, pdf_generator, checkpointer=checkpointer, llm_mini=llm_mini)
 
     logger.warning("Unknown HUB_MODE '%s', falling back to legacy", mode)
-    return _build_legacy_graph(pool, llm, pdf_generator, checkpointer=None)
+    return _build_legacy_graph(pool, llm, pdf_generator, checkpointer=None, llm_mini=llm_mini)

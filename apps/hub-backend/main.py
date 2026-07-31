@@ -34,7 +34,10 @@ logger = logging.getLogger(__name__)
 
 
 def _build_llm():
-    """Build the LLM client based on LLM_PROVIDER setting.
+    """Build the primary LLM client (GPT-4o) for complex tasks.
+
+    Used for: plan generation, report narrative, synthesis, tool selection.
+    max_tokens=2048 is sufficient for all structured outputs and narratives.
 
     LLM_PROVIDER=openai  → direct OpenAI API (default for local dev)
     LLM_PROVIDER=azure   → Azure OpenAI (enterprise deployment)
@@ -49,7 +52,7 @@ def _build_llm():
             azure_deployment=settings.azure_openai_deployment,
             api_version=settings.azure_openai_api_version,
             temperature=0,
-            max_tokens=4096,
+            max_tokens=2048,
         )
     else:
         from langchain_openai import ChatOpenAI
@@ -59,7 +62,40 @@ def _build_llm():
             api_key=settings.openai_api_key,
             model=settings.openai_model,
             temperature=0,
-            max_tokens=4096,
+            max_tokens=2048,
+        )
+
+
+def _build_llm_mini():
+    """Build a lightweight LLM client (GPT-4o-mini) for routing and validation.
+
+    Used for: intent classification, analysis validation, observer decisions,
+    conversation summarisation. max_tokens=600 covers all these use-cases
+    with a comfortable margin while keeping costs minimal (~12× cheaper than GPT-4o).
+
+    Falls back to the same provider as the primary LLM.
+    """
+    if settings.use_azure:
+        from langchain_openai import AzureChatOpenAI
+
+        logger.info("LLM mini provider: Azure OpenAI (deployment=%s)", settings.azure_openai_deployment)
+        return AzureChatOpenAI(
+            azure_endpoint=settings.azure_openai_endpoint,
+            api_key=settings.azure_openai_api_key,
+            azure_deployment=settings.azure_openai_deployment,  # reuse same deployment for Azure
+            api_version=settings.azure_openai_api_version,
+            temperature=0,
+            max_tokens=600,
+        )
+    else:
+        from langchain_openai import ChatOpenAI
+
+        logger.info("LLM mini provider: OpenAI (model=%s)", settings.openai_mini_model)
+        return ChatOpenAI(
+            api_key=settings.openai_api_key,
+            model=settings.openai_mini_model,
+            temperature=0,
+            max_tokens=600,
         )
 
 
@@ -187,6 +223,7 @@ async def lifespan(app: FastAPI):
 
     # Build LLM
     llm = _build_llm()
+    llm_mini = _build_llm_mini()
 
     # Build PDF generator
     from report.pdf_generator import PDFGenerator
@@ -197,6 +234,7 @@ async def lifespan(app: FastAPI):
     app.state.graph = build_graph(
         pool=app.state.mcp_pool,
         llm=llm,
+        llm_mini=llm_mini,
         pdf_generator=pdf_generator,
         checkpointer=app.state.checkpointer,
     )

@@ -1,424 +1,338 @@
 # DataHarmony-AI — Pending Implementation Items
 
-**Generated:** 2026-07-28  
-**Priority:** Follow sequential order for best results
+**Last Updated:** 2026-07-29 (Groups A, B, C implemented)  
+**Test Suite Status:** 241/241 passing  
+**Scenarios Tested:** 1 ✅ 2 ✅ 3 ✅ 4 ✅ 5 ⚠️ (infrastructure works; live multi-system correlation pending)
 
 ---
 
-## PENDING ITEM #1: Enable HITL Write Approval Testing
+## Completed Items (removed from this list)
+The following were completed during the 007-5-5-readiness sprint and during live testing on 2026-07-28:
+- ~~Enable HITL Write Approval~~ → ✅ Done (`HUB_MODE=v6_hitl` set + `tool_choice="required"` fix in `data_gathering.py`)
+- ~~Test Multi-Turn Memory Persistence~~ → ✅ Done (tested live, `turn_count=2` confirmed in DB)
+- ~~Increase Hub Backend Startup Timeout~~ → ✅ Done (`start_all.ps1` changed to 60s timeout)
+- ~~Update Frontend Header to "DataHarmony-AI"~~ → ✅ Done (`Dashboard.tsx` updated)
+- ~~Investigate Plan-Execute Timeline UI~~ → ✅ Done (correctly wired; requires `HUB_MODE=v6_planexec+`)
+- ~~Fix wrong ports across all docs~~ → ✅ Done (8010–8013→4000–4003, 8005→5000, 5173→3000 everywhere)
+- ~~Improve README test scenarios~~ → ✅ Done (all 8 scenarios updated with verified prompts and real data)
+- ~~Create TESTING_GUIDE.md~~ → ✅ Done (`specs/007-5-5-readiness/TESTING_GUIDE.md`)
+- ~~GROUP A: Chat markdown rendering (A1) + PDF footer branding (A2)~~ → ✅ Done (react-markdown + all 4 template files fixed, confirmed 'Agentic AI Hub' gone from PDFs)
+- ~~GROUP B: Report quality (B1 data narrative, B2 section titles, B3 Title Case headers, B4 truncation note)~~ → ✅ Done (confirmed live via pypdf: '20 records · showing first 6 columns.')
+- ~~GROUP C: LLM cost (C1 dup classify removed, C2 analysis short-circuit, C3 gpt-4o-mini tiering, C4 token budgets)~~ → ✅ Done (all 4/4 live scenarios pass, 241/241 unit tests pass)
+
+---
+
+## GROUP D: Cross-System Synthesis — Live Validation
+
+### D1: Validate Real Jira + Workday Cross-System Correlation
+**Priority:** MEDIUM  
+**Status:** Infrastructure ✅ — live multi-system plan not yet confirmed  
+**Effort:** 30 minutes (live test with running hub in `HUB_MODE=v6_synthesis`)
+
+**Background:** The `synthesis_findings` SSE event fires correctly, but tests show only one system (Salesforce or Jira) being queried — causing `skipped=True`. The planner must be prompted to create a 2-step plan.
+
+**Confirmed real cross-system correlation in simulated data:**
+- `James Anderson` (EMP-001) is assigned to open Jira issues `PLAT-010` and `FEAT-009`
+- `James Anderson` (EMP-001) has approved Workday leave request `LR-001`
+- This IS a real detectable correlation waiting to be surfaced
+
+**Verified prompt to use** (from README Scenario 5):
+```
+I need a project delivery risk analysis. Step 1: get all open Jira issues in todo 
+or in_progress status — include the title, priority, and assignee name for each. 
+Step 2: get all Workday employees who have an approved leave request — include the 
+employee's full name and their leave dates. Step 3: cross-reference the two results 
+and identify any Jira issue assignees who are currently on approved Workday leave. 
+Flag these as delivery risks.
+```
+
+**Acceptance Criteria:**
+- Both Jira AND Workday queried in the plan (2 plan steps)
+- `synthesis_findings.skipped = False`
+- `correlation_count >= 1` (James Anderson identified in both systems)
+- PDF contains "Cross-System Insights" section with real correlation finding
+- `risk_flag_count >= 1` for Jira issues assigned to James Anderson
+
+---
+
+## GROUP E: Role-Based Access Control (New Feature)
+
+### E1: Executive vs Associate User Types
 **Priority:** HIGH  
-**Category:** Configuration / Testing  
-**Effort:** 15 minutes  
+**Spec-Kit:** 010-rbac-user-types  
+**Effort:** 1–2 weeks
 
-### Description
-Scenario 3 (HITL Write Approval) requires `HUB_MODE=v6_hitl` but system is currently in `v6` mode. Need to switch modes and re-test write operations.
+**Description:** Currently zero authentication and zero user identity. All requests treated identically. A production system requires at minimum two user personas:
 
-### Steps
-1. Edit `apps/hub-backend/.env`
-2. Change:
-   ```
-   HUB_MODE=v6
-   ```
-   to:
-   ```
-   HUB_MODE=v6_hitl
-   ```
-3. Restart hub backend:
-   ```powershell
-   cd apps\hub-backend
-   & ".venv\Scripts\python.exe" run_hub.py
-   ```
-4. Wait 20s for LangGraph recompilation
-5. Test write scenario:
-   ```
-   Prompt: "Create a new Salesforce account for Acme Corp with annual revenue of $2,500,000"
-   ```
-6. Verify ApprovalCard appears with:
-   - Diff preview showing new record
-   - Approve / Reject / Modify buttons
-   - 15-minute countdown timer
+| Feature | Executive | Associate |
+|---------|-----------|-----------|
+| Read reports (all systems) | ✅ | ✅ |
+| Create / Update / Delete data | ❌ Blocked at intent level | ✅ (with HITL gate) |
+| View all users' conversations | ✅ | ❌ Own threads only |
+| Override HITL approvals | ✅ | ❌ |
+| Access dashboard + all features | ✅ | ✅ |
 
-### Expected Outcome
-- ApprovalCard renders
-- Graph pauses waiting for human decision
-- User can approve/reject/modify before write executes
+**Key behaviour:** If an Associate submits a write prompt, the system detects `write_update` intent, checks `state.user_role`, and responds before any tool call:
+> *"You don't have write access. Please contact your administrator to submit this request."*
 
-### Files Involved
-- `apps/hub-backend/.env` (change HUB_MODE)
+**Implementation approach:**
+1. JWT in `Authorization: Bearer <token>` header on `/api/chat`
+2. Role (`executive` | `associate`) decoded into `GraphState.user_role`
+3. `classify_intent()` receives role context in system prompt
+4. `gate_write_tool_call()` blocks writes for Executive role at structural level
+5. Frontend: login page, role badge in header, conditional UI elements
 
-### Acceptance Criteria
-- ✅ ApprovalCard appears on write request
-- ✅ Diff preview shows proposed changes
-- ✅ User can Approve → write executes
-- ✅ User can Reject → write skipped
-- ✅ User can Modify → editor opens
+**Files to Change:**
+- `apps/hub-backend/schemas.py` — add `user_id`, `user_role` to `ChatRequest`
+- `apps/hub-backend/graph/state.py` — add `user_role: str` field
+- `apps/hub-backend/graph/classifier.py` — inject role context
+- `apps/hub-backend/graph/approval_gate.py` — enforce role-based write blocking
+- `apps/hub-backend/routers/chat.py` — extract and validate JWT
+- `apps/hub-frontend/src/` — login page, role badge, conditional write UI
 
 ---
 
-## PENDING ITEM #2: Test Multi-Turn Memory Persistence
+## GROUP F: Observability Improvements
+
+### F1: Individual MCP Tool Call Spans Missing
 **Priority:** MEDIUM  
-**Category:** Testing / Validation  
-**Effort:** 10 minutes  
+**Spec-Kit:** 012-observability-upgrade  
+**Effort:** 2 hours
 
-### Description
-Scenario 4 (multi-turn conversation memory) infrastructure is confirmed ready, but actual user testing not completed. Need to verify:
-1. Multi-turn references work correctly
-2. Browser reload restores full conversation thread
+**Problem:** All N tool calls inside `data_gathering_agent` share a single OTel span (`hub.agent.data_gathering`). Individual tool latencies and errors are invisible in traces.
 
-### Steps
-1. In hub frontend (http://localhost:3000)
-2. **Turn 1:** Send: `Show me all SAP materials`
-3. Wait for response and PDF generation
-4. **Turn 2:** Send: `Now filter that to only items with quantity less than 100`
-5. Verify AI understands "that" refers to previous SAP materials query
-6. Check ConversationList sidebar shows both turns
-7. Browser reload (Ctrl+R or F5)
-8. Click the conversation thread in ConversationList
-9. Verify full conversation history restored
+**Fix:**
+```python
+# In data_gathering.py, wrap each tool.ainvoke():
+with tracer.start_as_current_span(f"hub.tool.{tool_name}") as tool_span:
+    tool_span.set_attribute("tool.name", tool_name)
+    tool_span.set_attribute("tool.system", system)
+    result = await tool.ainvoke(tool_args)
+    tool_span.set_attribute("tool.success", True)
+```
 
-### Expected Outcome
-- Turn 2 response includes filtered results from Turn 1 data
-- ConversationList shows conversation with 2+ turn count
-- Browser reload restores thread without re-running queries
-- Memory persistence confirmed via PostgreSQL checkpointer
-
-### Files Involved
-- PostgreSQL: `hub.conversations`, `hub.langgraph_checkpoints`
-- Frontend: ConversationList component should auto-load threads
-
-### Acceptance Criteria
-- ✅ Multi-turn context maintained (AI understands "that")
-- ✅ ConversationList shows turn count
-- ✅ Browser reload restores thread
-- ✅ No errors in checkpointer connection
+**Files to Change:**
+- `apps/hub-backend/agents/data_gathering.py`
 
 ---
 
-## PENDING ITEM #3: Verify Cross-System Synthesis Output
+### F2: Trace Logs Are In-Memory Only (Lost on Hub Restart)
 **Priority:** MEDIUM  
-**Category:** Testing / Validation  
-**Effort:** 15 minutes  
+**Spec-Kit:** 012-observability-upgrade  
+**Effort:** 3 hours
 
-### Description
-Scenario 5 (cross-system synthesis) requires verification that synthesis-specific features generate expected output. Current mode may auto-include synthesis, but need to confirm format.
+**Problem:** `trace_store` in `main.py` is a plain Python dict. Lost on every hub restart. `GET /api/traces/{trace_id}` returns 404 after any restart.
 
-### Steps
-1. **Ensure HUB_MODE=v6** (or v6_synthesis)
-2. Send complex multi-system query:
-   ```
-   "For each Salesforce opportunity over $500,000 in Q3, 
-    check if the assigned rep has an active Workday leave request 
-    and flag at-risk deals"
-   ```
-3. Wait for report generation
-4. Download PDF and verify it includes:
-   - Opportunity listing
-   - Leave request cross-reference
-   - "Cross-System Insights" section
-   - Risk flags for at-risk deals
-   - Correlation analysis
+**Fix:** Persist to `hub.trace_logs` PostgreSQL table with 30-day TTL.
 
-### Expected PDF Sections
-- Executive Summary
-- Salesforce Opportunities (>$500K in Q3)
-- Workday Leave Requests (cross-ref by rep)
-- Cross-System Insights
-  - Risk Analysis
-  - Correlation Findings
-  - Flags for impacted deals
-
-### Files Involved
-- `apps/hub-backend/graph/synthesis_node.py` (or report_compiler)
-- Hub backend report generation pipeline
-
-### Acceptance Criteria
-- ✅ Report includes data from 2+ systems
-- ✅ "Cross-System Insights" section present
-- ✅ Risk flags correctly identified
-- ✅ PDF file size > 10KB (indicates rich content)
+**Files to Change:**
+- `apps/hub-backend/main.py` — replace dict with async DB writes
+- `apps/hub-backend/routers/traces.py` — query from DB instead of dict
+- `apps/hub-backend/alembic/` — migration adding `hub.trace_logs`
 
 ---
 
-## PENDING ITEM #4: Increase Hub Backend Startup Timeout
+### F3: No Metrics Endpoint
 **Priority:** LOW  
-**Category:** DevOps / Configuration  
-**Effort:** 5 minutes  
+**Spec-Kit:** 012-observability-upgrade  
+**Effort:** 3 hours
 
-### Description
-start_all.ps1 reports "[WARN] Hub Backend :5000 did not respond on :5000 within 30s" even though the hub eventually starts. Need to increase timeout to account for LangGraph initialization + MCP pool startup.
+**Problem:** No way to observe request throughput, error rates, or usage trends.
 
-### Current Code
-```powershell
-Write-Host "  Waiting for hub-backend (LangGraph + MCP init ~15s)..." -ForegroundColor Gray
-Wait-Port 5000 "Hub Backend :5000" 30 | Out-Null
+**Implement:** `GET /api/metrics`:
+```json
+{
+  "requests_24h": 47,
+  "avg_latency_ms": 12400,
+  "error_rate_pct": 2.1,
+  "reports_generated_7d": 23,
+  "conversations_active": 8,
+  "tool_errors_24h": {"salesforce": 0, "sap": 1, "workday": 0, "jira": 0}
+}
 ```
 
-### Change To
-```powershell
-Write-Host "  Waiting for hub-backend (LangGraph + MCP init ~40-50s)..." -ForegroundColor Gray
-Wait-Port 5000 "Hub Backend :5000" 60 | Out-Null
-```
-
-### Rationale
-- Current timeout: 30s
-- Actual startup time: ~40-50s
-- Recommended timeout: 60s (2x safety margin)
-
-### Files Involved
-- `start_all.ps1` (line ~130)
-
-### Acceptance Criteria
-- ✅ No "[WARN]" message on normal startup
-- ✅ Hub backend still waits appropriate time
-- ✅ Script doesn't hang unnecessarily
+**Files to Add:**
+- `apps/hub-backend/routers/metrics.py`
 
 ---
 
-## PENDING ITEM #5: Update Frontend Header to "DataHarmony-AI"
-**Priority:** LOW  
-**Category:** UI / Branding  
-**Effort:** 10 minutes  
-
-### Description
-Hub frontend header still displays "Agentic AI Hub - Multi-Agent Enterprise System" instead of new branding "DataHarmony-AI - Enterprise CRUD Orchestration Platform".
-
-### Current State
-- README.md: ✅ Updated to "DataHarmony-AI"
-- package.json files: ✅ Updated with new descriptions
-- Browser titles (index.html): ✅ Updated
-- Frontend component header: ❌ Still old name
-
-### Fix Required
-1. Locate the Header component (likely in `apps/hub-frontend/src/components/Header.tsx` or similar)
-2. Find text:
-   ```
-   "Agentic AI Hub"
-   "Multi-Agent Enterprise System"
-   ```
-3. Replace with:
-   ```
-   "DataHarmony-AI"
-   "Enterprise CRUD Orchestration Platform"
-   ```
-4. Rebuild frontend:
-   ```powershell
-   cd apps\hub-frontend
-   npm run dev
-   ```
-5. Verify browser shows new title
-
-### Files to Search
-- `apps/hub-frontend/src/components/Header.tsx`
-- `apps/hub-frontend/src/components/HeaderTitle.tsx`
-- `apps/hub-frontend/src/App.tsx`
-- Any file containing "Agentic AI Hub" string
-
-### Acceptance Criteria
-- ✅ Header shows "DataHarmony-AI"
-- ✅ Subtitle shows "Enterprise CRUD Orchestration Platform"
-- ✅ Branding consistent across all frontends
-
----
-
-## PENDING ITEM #6: Investigate Plan-Execute Timeline UI
+### F4: Token Usage Not Tracked Per Session
 **Priority:** MEDIUM  
-**Category:** UI / Features  
-**Effort:** 30 minutes  
+**Spec-Kit:** 012-observability-upgrade  
+**Effort:** 2 hours
 
-### Description
-Scenario 2 (multi-system query) completed successfully but PlanTimeline step visualization was not observed in the UI. Need to investigate whether:
-1. Feature requires specific HUB_MODE (v6_planexec)
-2. Frontend UI component not rendering
-3. Backend not emitting step events correctly
+**Problem:** No visibility into how many tokens (and therefore cost) each conversation consumes.
 
-### Investigation Steps
-1. Check HUB_MODE in `apps/hub-backend/.env`
-   - If not `v6_planexec`, switch to it and restart hub
-2. Send multi-step request:
-   ```
-   "List all Workday employees and show me SAP materials with low stock"
-   ```
-3. Right panel should show "PlanTimeline" with:
-   - Step 0: workday__list_employees (pending → running → done)
-   - Step 1: sap__list_materials (pending → running → done)
-   - Durations for each step
+**Fix:** Use LangChain `get_openai_callback()` to capture `prompt_tokens` + `completion_tokens` per agent call. Store aggregated in `hub.conversations.token_usage JSONB`.
 
-4. If still not visible:
-   - Check browser console for errors
-   - Verify backend is emitting `plan_step_start`, `plan_step_end` events
-   - Check `PlanTimeline.tsx` component exists and is rendered
-
-### Expected Output (v6_planexec+)
-```
-Right Panel: Activity | Events | Reports
-  ├─ Step 0: workday__list_employees
-  │  └─ pending (50ms) → running (2400ms) → done ✓
-  └─ Step 1: sap__list_materials
-     └─ pending (50ms) → running (1800ms) → done ✓
-```
-
-### Files to Check
-- `apps/hub-backend/.env` (HUB_MODE setting)
-- `apps/hub-backend/graph/nodes/plan_executor.py` (or similar)
-- `apps/hub-frontend/src/components/PlanTimeline.tsx`
-- `apps/hub-frontend/src/hooks/useEventStream.ts`
-
-### Acceptance Criteria
-- ✅ PlanTimeline renders with step pills
-- ✅ Each pill shows pending → running → done transition
-- ✅ Durations displayed accurately
-- ✅ Works with HUB_MODE=v6_planexec (or v6 if synthesis auto-includes)
+**Files to Change:**
+- `apps/hub-backend/agents/data_gathering.py` — callback wrapper
+- `apps/hub-backend/agents/report_compiler.py` — callback wrapper
+- `apps/hub-backend/models.py` — add `token_usage` JSONB column
+- `apps/hub-backend/schemas.py` — expose in `ConversationResponse`
 
 ---
 
-## PENDING ITEM #7: Test Enterprise Frontend Live-Polling Updates
+## GROUP G: AI Quality & Safety
+
+### G1: Response Feedback Mechanism (👍/👎)
 **Priority:** MEDIUM  
-**Category:** Testing / Integration  
-**Effort:** 20 minutes  
+**Spec-Kit:** 013-feedback-and-grounding  
+**Effort:** 1 day
 
-### Description
-Enterprise frontends (Salesforce, SAP, Workday, Jira UIs) should show live 3-second polling updates when AI writes data to systems. Need to verify that write operations appear immediately in corresponding UIs.
+**Description:** No way for users to signal whether a response was helpful. Without feedback there is no continuous improvement loop.
 
-### Test Procedure
-1. Open 2 browser windows side-by-side:
-   - Left: Hub Dashboard (http://localhost:3000)
-   - Right: Salesforce Frontend (http://localhost:3001)
-2. In Salesforce Frontend, note current Accounts list
-3. In Hub Dashboard, send:
-   ```
-   "Create a new Salesforce account for TechCorp with $5M revenue"
-   ```
-4. Watch Salesforce Frontend right side:
-   - Within 3-5 seconds, new account should appear
-   - Live-polling refresh should trigger
-   - New row shows: Name=TechCorp, Revenue=$5M
+**Implement:**
+- 👍/👎 buttons below each `agent_message` in ChatPanel
+- `POST /api/feedback` — stores `{thread_id, message_index, rating, comment}`
+- `hub.feedback` table in PostgreSQL
 
-5. Repeat for other systems:
-   - SAP: Create material
-   - Workday: Add employee
-   - Jira: Create issue
-
-### Files Involved
-- `apps/salesforce-frontend/src/pages/Accounts.tsx`
-- `apps/sap-frontend/src/pages/Materials.tsx`
-- `apps/workday-frontend/src/pages/Employees.tsx`
-- `apps/jira-frontend/src/pages/Issues.tsx`
-
-### Acceptance Criteria
-- ✅ New data appears in UI within 3-5s of write
-- ✅ Live-polling refresh visible (data grid updates)
-- ✅ No errors in frontend console
-- ✅ Data persistence confirmed (refresh page, data remains)
+**Files to Change:**
+- `apps/hub-frontend/src/components/ChatPanel.tsx`
+- `apps/hub-backend/routers/` — new `feedback.py`
+- `apps/hub-backend/models.py` — Feedback model
 
 ---
 
-## PENDING ITEM #8: Document HUB_MODE Rollout Sequence
+### G2: Report Data Grounding / Source Citations
+**Priority:** MEDIUM  
+**Spec-Kit:** 013-feedback-and-grounding  
+**Effort:** 2 hours
+
+**Description:** Users cannot verify where report data came from. Each section should cite its exact source:
+> *Source: `salesforce__list_accounts` · 15 records · 2026-07-29 14:32 UTC*
+
+**Files to Change:**
+- `apps/hub-backend/report/markdown_builder.py` — add source citation per section
+- `apps/hub-backend/report/templates/read_report.md.j2` — render citation footer
+
+---
+
+### G3: LLM Fallback Chain
 **Priority:** LOW  
-**Category:** Documentation  
-**Effort:** 10 minutes  
+**Spec-Kit:** 013-feedback-and-grounding  
+**Effort:** 2 hours  
+**Depends on:** GROUP C3 (model tiering)
 
-### Description
-Create a clear runbook showing how to safely test each feature by progressing through HUB_MODEs. Currently documented in README but not with step-by-step testing instructions.
+**Description:** If GPT-4o returns 429 or 5xx, the system surfaces an error. A fallback to `gpt-4o-mini` for non-critical calls improves availability.
 
-### Deliverable
-Add to README.md or create `TESTING_GUIDE.md`:
-```markdown
-# Testing Guide — HUB_MODE Progression
-
-## Mode 1: legacy
-- Test basic read reports
-- No persistence, no writes
-- Expected: Simple tri-agent pipeline
-
-## Mode 2: v6_memory  
-- Test multi-turn conversations
-- Test persistence on browser reload
-- Expected: ConversationList sidebar populated
-
-## Mode 3: v6_hitl
-- Test write approvals
-- Test HITL flow (Approve/Reject/Modify)
-- Expected: ApprovalCard appears before write executes
-
-## Mode 4: v6_planexec
-- Test plan-and-execute
-- Test step-by-step timeline
-- Expected: PlanTimeline shows step execution
-
-## Mode 5: v6_synthesis
-- Test cross-system synthesis
-- Test risk analysis
-- Expected: "Cross-System Insights" in PDF
-
-## Mode 6: v6
-- Full supervisor + 5 workers
-- Full feature set
-- Expected: NodeTracker shows supervisor→worker delegation
-```
-
-### Files Involved
-- `README.md` (update HUB_MODE section)
-- Create new `TESTING_GUIDE.md`
-
-### Acceptance Criteria
-- ✅ Clear step-by-step progression
-- ✅ Expected outcomes documented for each mode
-- ✅ Files to modify for each transition listed
+**Files to Change:**
+- `apps/hub-backend/main.py` — build fallback with `llm.with_fallbacks([llm_mini])`
 
 ---
 
-## Summary Table
+### G4: Prompt Injection Detection
+**Priority:** MEDIUM  
+**Spec-Kit:** 015-prompt-safety  
+**Effort:** 3 hours
 
-| # | Item | Priority | Status | Est. Time | Blocker |
-|---|------|----------|--------|-----------|---------|
-| 1 | Enable HITL Write Testing | HIGH | Not Started | 15m | Scenarios 3 |
-| 2 | Test Multi-Turn Memory | MEDIUM | Not Started | 10m | Confidence |
-| 3 | Verify Synthesis Output | MEDIUM | Not Started | 15m | Feature Validation |
-| 4 | Increase Hub Timeout | LOW | Not Started | 5m | UX Polish |
-| 5 | Update Frontend Branding | LOW | Not Started | 10m | Branding |
-| 6 | Investigate Timeline UI | MEDIUM | Not Started | 30m | Feature Validation |
-| 7 | Test Live-Polling Updates | MEDIUM | Not Started | 20m | Integration Test |
-| 8 | Document Testing Guide | LOW | Not Started | 10m | Documentation |
+**Description:** No guard against adversarial inputs attempting to override system instructions.
 
-**Total Estimated Effort:** ~115 minutes (1.9 hours)
+**Fix:** Pre-process every user message before passing to graph:
+```python
+INJECTION_PATTERNS = [
+    r"ignore (all |your |previous )?instructions",
+    r"you are now",
+    r"disregard (the |your )?(system |above |previous )",
+    r"act as (a |an )?",
+]
+
+def detect_injection(message: str) -> bool:
+    return any(re.search(p, message, re.IGNORECASE) for p in INJECTION_PATTERNS)
+```
+
+**Files to Change:**
+- `apps/hub-backend/graph/classifier.py` — add injection guard before classification
+- `apps/hub-backend/routers/chat.py` — return 400 on detected injection
+- `apps/hub-frontend/src/components/ChatPanel.tsx` — display rejection message
 
 ---
 
-## Implementation Notes
+## GROUP H: Productivity & Automation Features
 
-### Quick Start: Run All Tests
-```powershell
-# 1. Set HUB_MODE to v6_hitl
-# Edit apps/hub-backend/.env, then:
+### H1: CSV / Excel Export Alongside PDF
+**Priority:** MEDIUM  
+**Spec-Kit:** 014-report-automation  
+**Effort:** 1 day
 
-# 2. Run Pending Items in order:
-#    #1  - HITL testing (15m)
-#    #2  - Memory testing (10m)
-#    #6  - Timeline investigation (30m)
-#    #7  - Live-polling tests (20m)
-#    
-#    Skip: #3, #4, #5, #8 (lower priority)
+**Description:** Reports are PDF-only. Business users frequently need tabular data in Excel for further analysis.
 
-# Total: 75 minutes for full validation
-```
+**Implement:**
+- `GET /api/reports/{id}/export?format=csv` — flat CSV of all data tables combined
+- `GET /api/reports/{id}/export?format=xlsx` — Excel with one sheet per data section
 
-### Configuration Checkpoints
-- [ ] HUB_MODE set to v6_hitl
-- [ ] Checkpointer connected ✅ (confirmed)
-- [ ] All MCP servers online ✅ (32/32 tools confirmed)
-- [ ] Database ready ✅ (5433 confirmed)
-- [ ] Frontends loaded ✅ (10 tabs opened)
-
-### Rollback Plan
-If any test fails:
-```powershell
-# Revert to last known-good state
-HUB_MODE=v6  # Set this in .env
-# Restart hub backend
-# All scenarios 1-2 guaranteed to work with v6
-```
+**Files to Change:**
+- `apps/hub-backend/routers/reports.py` — export endpoints
+- `apps/hub-backend/report/csv_exporter.py` — new file
+- `apps/hub-backend/report/excel_exporter.py` — new file
+- `apps/hub-backend/requirements.txt` — add `openpyxl`
 
 ---
 
-**Document Generated:** 2026-07-28 14:35 UTC  
-**Next Review:** After Items #1-3 completed
+### H2: Scheduled / Recurring Reports
+**Priority:** LOW  
+**Spec-Kit:** 014-report-automation  
+**Effort:** 2–3 days
+
+**Description:** All reports are on-demand only. Production systems need scheduled automation (e.g., "every Monday 9am run the enterprise health check").
+
+**Implement:**
+- `POST /api/reports/schedule` — cron expression + prompt + notification settings
+- Background task polling `hub.report_schedules` and executing via existing graph
+- `hub.report_schedules` table: `schedule_id`, `cron`, `prompt`, `last_run`, `next_run`
+
+---
+
+### H3: Conversation Search
+**Priority:** LOW  
+**Spec-Kit:** 014-report-automation  
+**Effort:** 1 day
+
+**Description:** `GET /api/conversations` returns all threads chronologically with no search. Cannot find past conversations about a specific topic.
+
+**Fix:** `GET /api/conversations?q=SAP+materials` — PostgreSQL full-text search on `hub.conversations.title` using `ts_vector`.
+
+**Files to Change:**
+- `apps/hub-backend/routers/conversations.py` — add `q` query parameter
+- `apps/hub-backend/alembic/` — GIN index on title column
+
+---
+
+### H4: Webhook Notifications for Report Ready
+**Priority:** LOW  
+**Spec-Kit:** 014-report-automation  
+**Effort:** 1 day
+
+**Description:** No integration point for external systems to receive push notification when a report finishes.
+
+**Implement:**
+- `POST /api/webhooks` — register URL + secret + event types
+- On `report_ready`, fire HTTP POST to registered URLs with report metadata
+- `hub.webhooks` table: `webhook_id`, `url`, `secret`, `events[]`, `active`
+
+---
+
+## Priority Summary — Remaining Items
+
+| ID | Item | Group | Priority | Effort |
+|----|------|-------|----------|--------|
+| D1 | Synthesis live multi-system validation | Validation | MEDIUM | 30m |
+| E1 | RBAC / Executive + Associate users | New Feature | HIGH | 1–2w |
+| F1 | Per-tool OTel spans | Observability | MEDIUM | 2h |
+| F2 | Trace log persistence to DB | Observability | MEDIUM | 3h |
+| F4 | Token usage tracking per session | Observability | MEDIUM | 2h |
+| G1 | Response feedback 👍/👎 | AI Quality | MEDIUM | 1d |
+| G2 | Report grounding / source citations | AI Quality | MEDIUM | 2h |
+| G4 | Prompt injection detection | Safety | MEDIUM | 3h |
+| H1 | CSV / Excel export | Productivity | MEDIUM | 1d |
+| F3 | Metrics endpoint | Observability | LOW | 3h |
+| G3 | LLM fallback chain | AI Quality | LOW | 2h |
+| H2 | Scheduled reports | Productivity | LOW | 2–3d |
+| H3 | Conversation search | Productivity | LOW | 1d |
+| H4 | Webhook notifications | Productivity | LOW | 1d |
+
+---
+
+**Completed this session (2026-07-29):** Groups A (2 items), B (4 items), C (4 items) — 10 items total. All confirmed working via 4/4 live scenario tests + 241/241 unit tests.
+
+**Next Recommended Sprint:** D1 (30m synthesis validation) → E1 (RBAC, biggest remaining feature) → G4 (prompt injection, quick safety win).

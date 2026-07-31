@@ -17,6 +17,28 @@ TEMPLATE_MAP = {
     "mixed":        "mixed.md.j2",
 }
 
+# Human-readable display names for MCP tool names shown in report section headings.
+# Falls back to "{system.title()} — Data" for any tool not listed here.
+_TOOL_DISPLAY_NAMES: dict[str, str] = {
+    "salesforce__list_accounts":       "Salesforce — Account List",
+    "salesforce__get_account":         "Salesforce — Account Detail",
+    "salesforce__list_opportunities":  "Salesforce — Opportunity Pipeline",
+    "sap__list_materials":             "SAP ERP — Materials Catalog",
+    "sap__get_inventory":              "SAP ERP — Inventory Levels",
+    "sap__list_vendors":               "SAP ERP — Vendor Directory",
+    "sap__get_cost_center_spend":      "SAP ERP — Cost Centre Spend",
+    "workday__list_employees":         "Workday — Employee Directory",
+    "workday__get_employee":           "Workday — Employee Detail",
+    "workday__get_payroll_summary":    "Workday — Payroll Summary",
+    "jira__list_issues":               "Jira — Issue Tracker",
+    "jira__get_issue":                 "Jira — Issue Detail",
+    "jira__list_sprints":              "Jira — Sprint Board",
+    "local__get_employee":             "Internal — Employee Record",
+    "local__get_cost_center":          "Internal — Cost Centre",
+    "local__get_org_chart":            "Internal — Organisation Chart",
+    "local__list_internal_projects":   "Internal — Project List",
+}
+
 
 class MarkdownBuilder:
     """Renders Markdown report templates with gathered data."""
@@ -93,10 +115,15 @@ class MarkdownBuilder:
         for output in tool_outputs:
             if not output.get("success"):
                 continue
+            tool_name: str = output.get("tool", "")
+            system: str = output.get("system", "unknown")
+            display_title = _TOOL_DISPLAY_NAMES.get(
+                tool_name, f"{system.title()} — Data"
+            )
             result = output.get("result", {})
             content = self._format_result(result)
             sections.append({
-                "title": f"{output['system'].title()} — {output['tool']}",
+                "title": display_title,
                 "content": content,
                 "warning": None if output.get("success") else f"Failed: {output.get('error')}",
             })
@@ -138,17 +165,28 @@ class MarkdownBuilder:
         return str(result) if result else "_No data returned_"
 
     def _list_to_table(self, items: list[Any]) -> str:
-        """Convert a list of dicts to a Markdown table."""
+        """Convert a list of dicts to a Markdown table with humanised column headers."""
         if not items or not isinstance(items[0], dict):
             return "\n".join(f"- {item}" for item in items[:20])
 
-        headers = list(items[0].keys())[:6]
-        rows = [headers]
-        rows.append(["---"] * len(headers))
-        for item in items[:20]:
-            rows.append([str(item.get(h, "")) for h in headers])
+        raw_headers = list(items[0].keys())[:6]
+        display_headers = [h.replace("_", " ").replace("-", " ").title() for h in raw_headers]
+        total = len(items)
+        visible = items[:20]
 
-        return "\n".join("| " + " | ".join(row) + " |" for row in rows)
+        rows = [display_headers]
+        rows.append(["---"] * len(raw_headers))
+        for item in visible:
+            rows.append([str(item.get(h, "")) for h in raw_headers])
+
+        table = "\n".join("| " + " | ".join(row) + " |" for row in rows)
+
+        if total > 20:
+            table += f"\n\n*Showing 20 of {total} records — download the PDF for the full dataset.*"
+        elif len(items[0]) > 6:
+            table += f"\n\n*{total} record{'s' if total != 1 else ''} · showing first 6 columns.*"
+
+        return table
 
     def _report_title(self, intent: str, systems: list[str] | None = None) -> str:
         base = {

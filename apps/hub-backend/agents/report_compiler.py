@@ -16,18 +16,19 @@ AGENT_TIMEOUT_SECONDS = 60.0
 REPORT_NARRATIVE_PROMPT = """You are an enterprise report writer.
 
 Intent: {intent}
-Tool outputs summary:
+Tool outputs summary (includes sample data from each tool call):
 {tool_summary}
 
 Operation results:
 {op_summary}
 
 Write a clear, professional narrative for a business report. Include:
-1. A 2-3 sentence executive summary
-2. Key findings for each system's data
+1. A 2-3 sentence executive summary that references SPECIFIC data values (counts, names, amounts) from the tool outputs above
+2. Key findings for each system's data, citing actual numbers and notable records
 3. Any notable warnings or partial data situations
 
-Format as structured Markdown with proper headings. Be concise but thorough."""
+Do NOT write generic placeholder text like "data was retrieved successfully". Use the actual sample values provided.
+Format as structured Markdown with proper headings. Be concise but data-driven."""
 
 
 async def report_compiler_agent(
@@ -76,21 +77,39 @@ async def _run_report_compiler(
     operation_statuses = state.get("operation_statuses", [])
     intent = state.get("intent", "read_report")
     trace_id = state.get("trace_id", "")
-    validation_results = state.get("validation_results", {})
     synthesis_findings = state.get("synthesis_findings")  # Wave 4 — may be None or dict
 
-    # Build summary strings for LLM
-    def _result_keys(result: Any) -> list[str]:
+    # Build summary strings for LLM — include actual data samples so the
+    # narrative can reference real values instead of writing generic text.
+    def _extract_sample(result: Any) -> Any:
+        """Return up to 3 records from a tool result for the LLM narrative prompt."""
         if isinstance(result, dict):
-            return list(result.keys())
-        if isinstance(result, list) and result and isinstance(result[0], dict):
-            return list(result[0].keys())
-        return ["raw_text"]
+            items = result.get("items", result.get("data", result.get("content")))
+            if isinstance(items, list):
+                return items[:3]
+            return {k: v for k, v in list(result.items())[:8] if not isinstance(v, (dict, list))}
+        if isinstance(result, list):
+            return result[:3]
+        return str(result)[:200]
 
     tool_summary = json.dumps(
-        [{"tool": t["tool"], "success": t.get("success"), "result_keys": _result_keys(t.get("result", {}))}
-         for t in tool_outputs[:10]],
+        [
+            {
+                "tool": t["tool"],
+                "system": t.get("system", "unknown"),
+                "success": t.get("success"),
+                "record_count": (
+                    len(t["result"].get("items", t["result"].get("data", [])))
+                    if isinstance(t.get("result"), dict)
+                    else len(t["result"]) if isinstance(t.get("result"), list)
+                    else None
+                ),
+                "sample": _extract_sample(t.get("result", {})),
+            }
+            for t in tool_outputs[:10]
+        ],
         indent=2,
+        default=str,
     )
     op_summary = json.dumps(
         [{"system": op["system"], "operation": op["operation"], "success": op["success"],
