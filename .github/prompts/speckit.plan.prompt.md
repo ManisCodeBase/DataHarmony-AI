@@ -51,7 +51,7 @@ Create a comprehensive technical implementation plan. This is where you specify 
 - Backend: Python 3.12+ / FastAPI / asyncpg
 - AI Orchestration: LangGraph + LangChain MCP Adapters
 - MCP: FastMCP 3.4.2
-- Database: PostgreSQL 16 (port 5433, db: mcp_demo)
+- Database: PostgreSQL 16 (port 5432, db: mcp_demo)
 - Frontend: React 18 + TypeScript + Vite 5 + Tailwind CSS 3
 - PDF: xhtml2pdf (NOT WeasyPrint)
 - Observability: OpenTelemetry → Azure Monitor

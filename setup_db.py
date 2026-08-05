@@ -2,7 +2,7 @@
 import asyncio
 import asyncpg
 
-DB_URL = "postgresql://Mani:Mani%40pg01@localhost:5433"
+DB_URL = "postgresql://Mani:Mani%40pg01@localhost:5432"
 
 
 async def setup():

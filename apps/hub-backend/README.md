@@ -18,7 +18,7 @@ cp .env.example .env
 # Edit .env with your Azure OpenAI credentials and MCP server URLs
 
 # Run the server
-uvicorn main:app --reload --port 8005
+uvicorn main:app --reload --port 5000
 ```
 
 ## Environment Variables
@@ -29,10 +29,10 @@ uvicorn main:app --reload --port 8005
 | `AZURE_OPENAI_ENDPOINT` | Azure OpenAI endpoint URL | — |
 | `AZURE_OPENAI_API_KEY` | Azure OpenAI API key | — |
 | `AZURE_OPENAI_DEPLOYMENT` | Deployment name | `gpt-4o` |
-| `SALESFORCE_MCP_URL` | Salesforce MCP SSE URL | `http://localhost:9001/sse` |
-| `SAP_MCP_URL` | SAP MCP SSE URL | `http://localhost:9002/sse` |
-| `WORKDAY_MCP_URL` | Workday MCP SSE URL | `http://localhost:9003/sse` |
-| `JIRA_MCP_URL` | Jira MCP SSE URL | `http://localhost:9004/sse` |
+| `SALESFORCE_MCP_URL` | Salesforce MCP SSE URL | `http://localhost:4000/sse` |
+| `SAP_MCP_URL` | SAP MCP SSE URL | `http://localhost:4001/sse` |
+| `WORKDAY_MCP_URL` | Workday MCP SSE URL | `http://localhost:4002/sse` |
+| `JIRA_MCP_URL` | Jira MCP SSE URL | `http://localhost:4003/sse` |
 | `REPORTS_DIR` | PDF output directory | `./reports` |
 | `ALLOWED_ORIGINS` | CORS origins (comma-separated) | `http://localhost:3000` |
 

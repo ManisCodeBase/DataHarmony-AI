@@ -12,7 +12,7 @@ class Settings(BaseSettings):
 
     # Database
     database_url: str = Field(
-        default="postgresql+asyncpg://postgres:postgres@localhost:5433/mcp_demo",
+        default="postgresql+asyncpg://postgres:postgres@localhost:5432/mcp_demo",
         alias="DATABASE_URL",
     )
 
@@ -66,7 +66,7 @@ class Settings(BaseSettings):
         default="",
         alias="LANGGRAPH_CHECKPOINT_URL",
         description="PostgreSQL connection string for AsyncPostgresSaver. "
-                    "Example: postgresql://user:pass@localhost:5433/mcp_demo",
+                    "Example: postgresql://user:pass@localhost:5432/mcp_demo",
     )
     langchain_tracing_v2: bool = Field(
         default=False,

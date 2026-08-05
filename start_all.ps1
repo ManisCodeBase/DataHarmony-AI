@@ -7,7 +7,7 @@
 #   Frontends 3000-3004    hub | salesforce | sap | workday | jira
 #   MCP Servers 4000-4003   salesforce | sap | workday | jira  (local = stdio)
 #   Backends   5000-5004   hub | salesforce | sap | workday | jira
-#   PostgreSQL 5433         (must be running before this script)
+#   PostgreSQL 5432         (must be running before this script)
 #
 # Usage
 # -----
@@ -18,7 +18,7 @@
 #
 # Pre-requisites
 # --------------
-#   1. PostgreSQL running on port 5433  (run setup_db.py once if tables missing)
+#   1. PostgreSQL running on port 5432  (run setup_db.py once if tables missing)
 #   2. All backend venvs created        (run .\setup_venvs.ps1 once)
 #   3. Frontend node_modules installed  (run npm install in each frontend once)
 #   4. hub-backend/.env has OPENAI_API_KEY set
@@ -73,13 +73,13 @@ function Wait-Port($port, $label, $seconds = 20) {
 # =============================================================================
 # PRE-FLIGHT: PostgreSQL
 # =============================================================================
-Write-Header "Pre-flight: PostgreSQL :5433"
-$pg = Test-NetConnection -ComputerName localhost -Port 5433 -WarningAction SilentlyContinue
+Write-Header "Pre-flight: PostgreSQL :5432"
+$pg = Test-NetConnection -ComputerName localhost -Port 5432 -WarningAction SilentlyContinue
 if (-not $pg.TcpTestSucceeded) {
-    Write-Fail "PostgreSQL is NOT running on port 5433. Start PostgreSQL first, then re-run this script."
+    Write-Fail "PostgreSQL is NOT running on port 5432. Start PostgreSQL first, then re-run this script."
     exit 1
 }
-Write-OK "PostgreSQL is running on :5433"
+Write-OK "PostgreSQL is running on :5432"
 
 # =============================================================================
 # TIER 1 - Enterprise Backends (:5001 - :5004)
@@ -119,7 +119,7 @@ foreach ($s in @(
     @{ label="Jira MCP :4003";       module="mcp_servers.jira.server";       port="4003" }
 )) {
     Start-ServiceIfPortFree $s.label ([int]$s.port) `
-        "Set-Location '$root'; `$env:PYTHONPATH='$root'; `$env:MCP_PORT='$($s.port)'; python -m $($s.module)"
+        "Set-Location '$root'; `$env:PYTHONPATH='$root'; `$env:MCP_PORT='$($s.port)'; & '$root\apps\hub-backend\.venv\Scripts\python.exe' -m $($s.module)"
     Start-Sleep -Milliseconds 300
 }
 
@@ -260,7 +260,7 @@ Write-Host "              5002  SAP Backend  (/docs)" -ForegroundColor Yellow
 Write-Host "              5003  Workday Backend  (/docs)" -ForegroundColor Yellow
 Write-Host "              5004  Jira Backend  (/docs)" -ForegroundColor Yellow
 Write-Host ""
-Write-Host "  Database    5433  PostgreSQL (mcp_demo)" -ForegroundColor Magenta
+Write-Host "  Database    5432  PostgreSQL (mcp_demo)" -ForegroundColor Magenta
 Write-Host ""
 $hubEnvPath = Join-Path $root "apps\hub-backend\.env"
 $hubMode = "unknown"

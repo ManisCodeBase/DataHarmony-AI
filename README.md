@@ -2,10 +2,84 @@
 
 A production-grade enterprise agentic AI platform that orchestrates full CRUD operations across 4 simulated enterprise systems (Salesforce CRM, SAP ERP, Workday HRM, Jira PM). Built with LangGraph multi-agent supervisor/workers, persistent memory, HITL write approvals, plan-and-execute reasoning, cross-system synthesis, and intelligent PDF report generation — all streaming to a unified React dashboard in real time.
 
-> **Status:** Feature 006 (True Agentic System) — **COMPLETE**. All 6 waves implemented. **241/241 tests passing.**
-> **Frontend:** Fully reorganized tabbed RightPanel (Activity / Events / Reports) with real-time badge counts, auto-switching, and Wave 3-5 event support.
+> **Status:** Feature 006 (True Agentic System) — **COMPLETE**. All 6 waves implemented. **241/241 tests passing.**  
+> **Frontend:** Fully reorganized tabbed RightPanel (Activity / Events / Reports) with real-time badge counts, auto-switching, and Wave 3-5 event support.  
+> **Database:** PostgreSQL on non-standard port **5432**. MCP servers (SSE) run inside the hub-backend `.venv` via `start_all.ps1`.
 
 ---
+
+## Architecture Diagram (Mermaid)
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {
+  'primaryColor': '#111827',
+  'primaryTextColor': '#f8fafc',
+  'primaryBorderColor': '#334155',
+  'lineColor': '#64748b',
+  'secondaryColor': '#0f172a',
+  'tertiaryColor': '#f8fafc'
+}}}%%
+flowchart LR
+    User(["User / Operator<br/>Example prompts<br/>• Create account<br/>• Risk analysis<br/>• Show report"]) --> UI["React Dashboard<br/>Hub Frontend :3000"]
+
+    UI --> Orchestrator["FastAPI + LangGraph<br/>Stage 1: Ingest & intent<br/>Stage 2: Plan / execute<br/>Stage 3: HITL approval"]
+    Orchestrator --> MCP["FastMCP SSE Layer<br/>Salesforce / SAP / Workday / Jira<br/>+ Local MCP"]
+    MCP --> Enterprise["Enterprise Simulators<br/>CRM / ERP / HR / PM<br/>:5001 - :5004"]
+
+    Orchestrator --> DB[("PostgreSQL<br/>Conversations / checkpoints<br/>approvals / reports")]
+    Orchestrator --> Report["Report Generator<br/>Markdown → PDF / HTML"]
+    Report --> Archive["Report Archive<br/>Downloadable PDF"]
+    Archive --> UI
+
+    Orchestrator --> Events["Streaming Events<br/>Plan / tool results / synthesis / approvals"]
+    Events --> UI
+
+    subgraph Azure["Azure Cloud Platform (Reference Architecture)"]
+        AUI["Azure Static Web Apps<br/>React frontend"]
+        AAPI["Azure Container Apps / App Service<br/>Hub backend"]
+        AMCP["Azure Container Apps<br/>FastMCP services"]
+        ADB[("Azure Database for PostgreSQL")]
+        AAI["Azure OpenAI / AI Foundry<br/>LLM orchestration"]
+        AOBS["Azure Monitor / App Insights"]
+    end
+
+    UI -.-> AUI
+    Orchestrator -.-> AAPI
+    MCP -.-> AMCP
+    DB -.-> ADB
+    Orchestrator -.-> AAI
+    Orchestrator -.-> AOBS
+
+    subgraph LocalDev["Local / Development Stack"]
+        UI
+        Orchestrator
+        MCP
+        Enterprise
+        DB
+        Report
+        Archive
+        Events
+        User
+    end
+
+    classDef user fill:#111827,stroke:#0f172a,color:#f8fafc,stroke-width:2px;
+    classDef ui fill:#2563eb,stroke:#1d4ed8,color:#ffffff,stroke-width:2px;
+    classDef orchestrator fill:#0f766e,stroke:#115e59,color:#ffffff,stroke-width:2px;
+    classDef mcp fill:#ea580c,stroke:#c2410c,color:#ffffff,stroke-width:2px;
+    classDef enterprise fill:#7c3aed,stroke:#5b21b6,color:#ffffff,stroke-width:2px;
+    classDef data fill:#16a34a,stroke:#166534,color:#ffffff,stroke-width:2px;
+    classDef report fill:#f59e0b,stroke:#b45309,color:#ffffff,stroke-width:2px;
+    classDef azure fill:#0ea5e9,stroke:#0369a1,color:#ffffff,stroke-width:2px;
+
+    class User user;
+    class UI ui;
+    class Orchestrator orchestrator;
+    class MCP mcp;
+    class Enterprise enterprise;
+    class DB,Archive data;
+    class Report report;
+    class AUI,AAPI,AMCP,ADB,AAI,AOBS azure;
+```
 
 ## What The System Demonstrates
 
@@ -50,7 +124,7 @@ LOCAL MCP  SF MCP       SAP MCP     Workday MCP        Jira MCP
 subprocess  SF-backend  SAP-backend  WD-backend         Jira-backend
             :5001       :5002        :5003              :5004
                               ↓
-                     PostgreSQL :5433 (mcp_demo)
+                     PostgreSQL :5432 (mcp_demo)
                      hub.conversations  hub.pending_approvals
                      hub.langgraph_checkpoints  hub.report_archive
 
@@ -63,7 +137,7 @@ Enterprise UIs (live-polling 3s refresh):
 
 ## Complete Port Reference
 
-> **Port scheme:** Frontends 3000–3004 · MCP servers 4000–4003 · Backends 5000–5004 · PostgreSQL 5433
+> **Port scheme:** Frontends 3000–3004 · MCP servers 4000–4003 · Backends 5000–5004 · PostgreSQL **5432** (standard port)
 
 | Service | URL | Description |
 |---------|-----|-------------|
@@ -102,29 +176,51 @@ Or follow the step-by-step guide below.
 
 | Requirement | Version | Notes |
 |---|---|---|
-| Python (system) | **3.13** | Used by MCP servers — NOT a venv |
-| Python (hub venv) | **3.11+** | Hub backend uses its own `.venv` |
-| Node.js | 18+ | All React frontends |
-| PostgreSQL | **16** | Must run on **port 5433** (non-default!) |
+| Python | **3.13** | All venvs (hub-backend + 4 enterprise backends) |
+| Node.js | **18+** | All React frontends |
+| PostgreSQL | **17 or 18** | Standard port **5432** |
 | OpenAI API Key | — | GPT-4o access required |
+
+> **MCP servers** run inside the hub-backend `.venv` (which has `fastmcp` installed). `start_all.ps1` handles this automatically — do **not** use system Python for MCP servers.
 
 ---
 
 ### Step 1 — Database Setup (one time only)
 
-```powershell
-python setup_db.py
-```
+Create the `mcp_demo` database first (via psql, pgAdmin, or `createdb`), then run:
 
-Expected: `✓ All schemas created (salesforce, sap, workday, jira, hub)`
+```powershell
+# Creates schemas: salesforce, sap, workday, jira
+python setup_db.py
+
+# Creates hub tables: conversations, pending_approvals
+cd apps\hub-backend
+.venv\Scripts\python.exe run_migrations.py
+```
 
 ---
 
 ### Step 2 — Python Virtual Environments (one time only)
 
+Create the hub-backend venv first (MCP servers also use it):
+
 ```powershell
-.\setup_venvs.ps1
+cd apps\hub-backend
+python -m venv .venv
+.venv\Scripts\pip.exe install -r requirements.txt
 ```
+
+Then create venvs for the 4 enterprise backends (update `$root` to your actual path):
+
+```powershell
+$root = "D:\path\to\DataHarmony-AI\apps"
+foreach ($b in @("salesforce-backend","sap-backend","workday-backend","jira-backend")) {
+    python -m venv "$root\$b\.venv"
+    & "$root\$b\.venv\Scripts\pip.exe" install -r "$root\$b\requirements.txt" -q
+}
+```
+
+> **Note:** `setup_venvs.ps1` has a hardcoded path from an older environment — use the commands above instead.
 
 ---
 
@@ -140,14 +236,32 @@ Edit `.env`:
 ```env
 OPENAI_API_KEY=sk-proj-...
 
+# Database — standard port 5432, URL-encode special chars in password (@ → %40)
+DATABASE_URL=postgresql+asyncpg://USER:PASS@localhost:5432/mcp_demo
+
 # Staged rollout (start with legacy, promote to v6 for full demo)
 HUB_MODE=legacy
-LANGGRAPH_CHECKPOINT_URL=postgresql://Mani:Mani%40pg01@localhost:5433/mcp_demo
+LANGGRAPH_CHECKPOINT_URL=postgresql://USER:PASS@localhost:5432/mcp_demo
 
 SALESFORCE_MCP_URL=http://localhost:4000/sse
 SAP_MCP_URL=http://localhost:4001/sse
 WORKDAY_MCP_URL=http://localhost:4002/sse
 JIRA_MCP_URL=http://localhost:4003/sse
+
+# Local MCP — MUST point to hub-backend venv Python, not system Python
+LOCAL_MCP_COMMAND=D:\path\to\DataHarmony-AI\apps\hub-backend\.venv\Scripts\python.exe
+LOCAL_MCP_ARGS=-m mcp_servers.local.server
+```
+
+> **Important:** `LOCAL_MCP_COMMAND` must be the absolute path to the hub venv Python. Using system Python causes `ModuleNotFoundError: No module named 'fastmcp'` at startup, leaving the local MCP disconnected (27/32 tools instead of 32/32).
+
+Create matching `.env` files for the enterprise backends:
+
+```powershell
+# One line per backend, same DATABASE_URL
+foreach ($b in @("salesforce-backend","sap-backend","workday-backend","jira-backend")) {
+    "DATABASE_URL=postgresql+asyncpg://USER:PASS@localhost:5432/mcp_demo" | Set-Content "apps\$b\.env"
+}
 ```
 
 ---
@@ -174,13 +288,14 @@ cd apps\jira-backend; .venv\Scripts\activate
 uvicorn main:app --port 5004 --reload
 ```
 
-**Tier 2 — MCP Servers (system Python 3.13, 1 terminal)**
+**Tier 2 — MCP Servers (1 terminal)**
 
 ```powershell
 .\start_mcp_servers.ps1
 ```
 
-> MCP servers do NOT auto-reload. Restart after editing `mcp_servers/*/tools.py`.
+> `start_mcp_servers.ps1` uses **system Python** — ensure `fastmcp` is installed there (`pip install fastmcp`). `start_all.ps1` uses the hub-backend `.venv` Python automatically (recommended).  
+> MCP servers do NOT auto-reload — restart after editing `mcp_servers/*/tools.py`.
 
 **Tier 3 — Hub Backend**
 
@@ -512,13 +627,16 @@ Full interactive docs: **http://localhost:5000/docs**
 | `32/32` but tool calls fail | Code changed — servers need restart | Restart MCP servers (no auto-reload) |
 | PDF not generated | xhtml2pdf error | Check hub-backend logs |
 | `401 Unauthorized` | Invalid OpenAI key | Update `OPENAI_API_KEY` in `.env`; restart hub |
-| DB connection refused | PostgreSQL not on port 5433 | Check pg config — this project uses 5433 |
+| DB connection refused | PostgreSQL not reachable | Verify PostgreSQL is running on port **5432**; check `DATABASE_URL` and `LANGGRAPH_CHECKPOINT_URL` in `.env` |
+| `No module named 'fastmcp'` | Local MCP using system Python | Set `LOCAL_MCP_COMMAND` to hub-backend `.venv\Scripts\python.exe` absolute path in `.env` |
+| Local MCP shows 0 tools (27/32) | `LOCAL_MCP_COMMAND` not set | Set it to hub venv Python; restart hub |
+| `No module named 'langchain_core.messages.content'` | `langchain-core` downgraded to 0.3.x by pip | In hub venv: `pip install "langchain-core>=1.0.0" "langchain-mcp-adapters>=0.3.0" --upgrade`, then pin langgraph back: `pip install langgraph==0.6.11 langgraph-supervisor==0.0.31 --no-deps` |
 | Frontend blank screen | Hub backend not running | Start hub-backend on :5000 first |
 | `checkpointer: false` | Wrong checkpoint URL | Check `LANGGRAPH_CHECKPOINT_URL` in `.env` |
 | ApprovalCard missing | Wrong `HUB_MODE` | Set `HUB_MODE=v6_hitl` or higher |
 | PlanTimeline missing | Wrong `HUB_MODE` | Set `HUB_MODE=v6_planexec` or higher |
 | `409 checkpoint_stale` | Two tabs approved same write | Expected — reload the other tab |
-| `hub.pending_approvals not found` | Alembic not run | `alembic upgrade head` in hub-backend |
+| `hub.pending_approvals not found` | Hub migrations not run | Run `python run_migrations.py` in `apps\hub-backend` |
 | Intent always `clarification_needed` | LLM call failing | Check `OPENAI_API_KEY` |
 
 ---

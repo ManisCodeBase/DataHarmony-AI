@@ -108,7 +108,7 @@
                                     ╚═════════════╝
 
               ╔══════════════════════════════════════╗
-              ║       PostgreSQL  (port 5433)         ║
+              ║       PostgreSQL  (port 5432)         ║
               ║       Database: mcp_demo              ║
               ║                                       ║
               ║  Schema: salesforce  (accounts,       ║
@@ -132,7 +132,7 @@
 
 | Service | Port | Protocol | Description |
 |---------|------|----------|-------------|
-| PostgreSQL | **5433** | TCP | Non-default port — all backends connect here |
+| PostgreSQL | **5432** | TCP | Non-default port — all backends connect here |
 | company-backend | **8000** | HTTP | Internal company data (employees, org chart, projects) |
 | salesforce-backend | **5001** | HTTP | Salesforce CRM simulation |
 | sap-backend | **5002** | HTTP | SAP ERP simulation |

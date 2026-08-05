@@ -80,7 +80,7 @@ SALESFORCE_MCP_URL=http://localhost:4000/sse
 SAP_MCP_URL=http://localhost:4001/sse
 WORKDAY_MCP_URL=http://localhost:4002/sse
 JIRA_MCP_URL=http://localhost:4003/sse
-DATABASE_URL=postgresql+asyncpg://Mani:Mani%40pg01@localhost:5433/mcp_demo
+DATABASE_URL=postgresql+asyncpg://Mani:Mani%40pg01@localhost:5432/mcp_demo
 ```
 
 ## API Route Naming

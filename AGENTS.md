@@ -53,7 +53,7 @@ LOCAL MCP  SF MCP       SAP MCP     Workday MCP              Jira MCP
            SF-backend   SAP-backend   WD-backend            Jira-backend
            :5001        :5002         :5003                  :5004
                     ↓
-              PostgreSQL :5433
+              PostgreSQL :5432
               DB: mcp_demo
               Schemas: salesforce, sap, workday, jira, hub
               Hub tables: report_archive, conversations,
@@ -67,11 +67,11 @@ LOCAL MCP  SF MCP       SAP MCP     Workday MCP              Jira MCP
 
 ## Port Reference
 
-> **Port scheme:** Frontends 3000–3004 · MCP servers 4000–4003 · Backends 5000–5004 · PostgreSQL 5433
+> **Port scheme:** Frontends 3000–3004 · MCP servers 4000–4003 · Backends 5000–5004 · PostgreSQL 5432
 
 | Service | Port | Type |
 |---------|------|------|
-| PostgreSQL | **5433** | TCP (non-default) |
+| PostgreSQL | **5432** | TCP (non-default) |
 | **hub-backend** | **5000** | FastAPI + SSE |
 | salesforce-backend | 5001 | FastAPI |
 | sap-backend | 5002 | FastAPI |
@@ -353,7 +353,7 @@ pytest tests/e2e/test_hub_mode_matrix.py            # 27 tests
 | Intent always `clarification_needed` | OpenAI key invalid or expired | Update `OPENAI_API_KEY` in `.env`; restart hub |
 | Hub not loading new `.env` | uvicorn reload only watches `.py` | Kill and restart hub process |
 | Two hub processes on :5000 | Previous not killed | `netstat -ano \| findstr :5000` → kill both → restart |
-| DB connection refused | PostgreSQL not on port 5433 | Check pg config |
+| DB connection refused | PostgreSQL not on port 5432 | Check pg config |
 | Frontend blank screen | Hub backend down | Start hub-backend on :5000 |
 | `hub.pending_approvals not found` | Alembic not run | `alembic upgrade head` in hub-backend |
 | `checkpointer: {connected: false}` | Bad `LANGGRAPH_CHECKPOINT_URL` | Verify pg connection string in `.env` |

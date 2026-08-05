@@ -2,7 +2,7 @@
 import asyncio
 import asyncpg
 
-DB_URL = "postgresql://Mani:Mani%40pg01@localhost:5433/mcp_demo"
+DB_URL = "postgresql://Mani:Mani%40pg01@localhost:5432/mcp_demo"
 
 SQL = """
 CREATE SCHEMA IF NOT EXISTS hub;
